@@ -48,7 +48,7 @@ Unity é identificado, mas não compilado: exige licença e setup específicos. 
 - A preparação ativa `textures/vram_compression/import_etc2_astc=true` em `project.godot`, necessário para exportação Android. A alteração ocorre somente na cópia temporária do runner; o ZIP original não é modificado.
 - Requer Godot 4 e preset Android com o nome exato `Android` no arquivo `export_presets.cfg`.
 - O campo `godot_version` deve corresponder à versão usada no editor do projeto.
-- O workflow usa os templates de exportação fornecidos para a versão configurada.
+- O workflow usa os templates de exportação fornecidos para a versão configurada. Se o preset ativar `gradle_build/use_gradle_build=true`, o template Android Gradle personalizado é instalado durante a exportação.
 - Projetos Godot C#/.NET não estão habilitados nesta configuração.
 
 ## Requisitos de projetos Gradle
