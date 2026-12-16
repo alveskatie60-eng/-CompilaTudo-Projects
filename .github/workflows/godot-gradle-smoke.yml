@@ -1,0 +1,136 @@
+name: Godot Android Gradle template smoke test
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - ".github/workflows/godot-gradle-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  godot-gradle-android:
+    name: Godot 4 custom Gradle Android build
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+      - uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.4.1
+          use-dotnet: false
+          include-templates: true
+      - name: Create minimal Godot project and Android signing settings
+        run: |
+          set -euo pipefail
+          mkdir -p smoke/godot_gradle "$HOME/.config/godot"
+          keytool -genkeypair -v -keystore "$RUNNER_TEMP/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000 -storetype JKS
+          godot_mm="$(godot --version | sed -E 's/^([0-9]+\.[0-9]+).*/\1/')"
+          cat > "$HOME/.config/godot/editor_settings-$godot_mm.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/debug_keystore = "$RUNNER_TEMP/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+          cd smoke/godot_gradle
+          cat > project.godot <<'EOF'
+          config_version=5
+          [application]
+          config/name="CompilaTudo Godot Gradle Smoke"
+          config/description="Temporary custom Gradle Android export validation"
+          run/main_scene="res://main.tscn"
+          [rendering]
+          renderer/rendering_method="gl_compatibility"
+          textures/vram_compression/import_etc2_astc=true
+          EOF
+          cat > main.tscn <<'EOF'
+          [gd_scene format=3]
+          [node name="Main" type="Node2D"]
+          EOF
+          cat > export_presets.cfg <<'EOF'
+          [preset.0]
+          name="Android"
+          platform="Android"
+          runnable=true
+          dedicated_server=false
+          custom_features=""
+          export_filter="all_resources"
+          include_filter=""
+          exclude_filter=""
+          export_path="build/compilatudo-debug.apk"
+          encryption_include_filters=""
+          encryption_exclude_filters=""
+          encrypt_pck=false
+          encrypt_directory=false
+          script_export_mode=2
+          script_encryption_key=""
+          [preset.0.options]
+          custom_template/debug=""
+          custom_template/release=""
+          gradle_build/use_gradle_build=true
+          gradle_build/gradle_build_directory=""
+          gradle_build/android_source_template=""
+          architectures/armeabi-v7a=false
+          architectures/arm64-v8a=true
+          architectures/x86=false
+          architectures/x86_64=false
+          keystore/debug=""
+          keystore/debug_user=""
+          keystore/debug_password=""
+          keystore/release=""
+          keystore/release_user=""
+          keystore/release_password=""
+          version/code=1
+          version/name="1.0"
+          package/unique_name="org.compilatudo.godotgradle"
+          package/name="CompilaTudo Godot Gradle Smoke"
+          package/signed=true
+          EOF
+      - name: Prepare project with CompilaTudo intake
+        id: prepare
+        run: python3 scripts/prepare_project.py --project-dir smoke/godot_gradle
+      - name: Export through Godot custom Gradle template
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ runner.temp }}/debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
+        run: |
+          set -euo pipefail
+          cd "$PROJECT_PATH"
+          godot --headless --install-export-templates --quit
+          godot --headless --editor --path . --quit
+          mkdir -p build
+          godot --headless --editor --path . --install-android-build-template --quit
+          godot --headless --verbose --path . --export-debug "Android" build/compilatudo-debug.apk
+      - name: Collect and verify artifacts
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+        run: |
+          python3 scripts/collect_artifacts.py --project "$PROJECT_PATH" --stack godot --output artifacts
+          python3 scripts/verify_artifacts.py --directory artifacts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smoke-godot-gradle-android
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 7
