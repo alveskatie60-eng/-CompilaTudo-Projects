@@ -22,6 +22,37 @@ Depois de tornar o repositório privado:
 
 Também é possível compilar um projeto já presente na raiz do repositório ou deixar um único ZIP em `incoming/` e enviar o commit. Não use esse método enquanto o repositório estiver público para código proprietário.
 
+## Adaptador universal por manifesto
+
+Para linguagens, compiladores, SDKs ou engines ainda não incluídos como integração nativa, adicione um arquivo `compilatudo.json` na raiz do projeto. Isso habilita o adaptador customizável sem alterar o workflow central.
+
+Exemplo:
+
+```json
+{
+  "version": 1,
+  "name": "Meu projeto",
+  "env": {
+    "BUILD_MODE": "Release"
+  },
+  "build": {
+    "command": "mkdir -p dist && ./meu-compilador --release --output dist/"
+  },
+  "artifacts": [
+    "dist/**"
+  ]
+}
+```
+
+- `build.command` é executado com Bash dentro da pasta do projeto.
+- `env` define variáveis de ambiente opcionais (texto).
+- `artifacts` lista padrões relativos que serão recolhidos e enviados.
+- O comando pode instalar/acionar ferramentas disponíveis no runner, baixar toolchains ou chamar scripts do projeto.
+- O manifesto não instala automaticamente qualquer SDK: cada projeto deve preparar suas dependências no comando ou usar um runner/contêiner compatível.
+- O comando executa código arbitrário. Use somente ZIPs e manifestos confiáveis; não coloque segredos no manifesto nem no repositório.
+
+Esse adaptador é extensível, não uma promessa de que toda plataforma ou ferramenta esteja pré-instalada. Builds que exigem macOS/Xcode, licenças comerciais, hardware especial ou runners específicos continuam dependendo desses ambientes.
+
 ## Tecnologias configuradas
 
 | Tecnologia | Saída esperada |
@@ -38,7 +69,7 @@ Também é possível compilar um projeto já presente na raiz do repositório ou
 | C/C++ com CMake | arquivos de `build/` |
 | Rust | binários de `target/release/` |
 | Go (módulo com `main.go` na raiz) | executável em `build/compilatudo` |
-| .NET | DLL/EXE/NuGet package |
+| .NET | DLL/EXE/NuGet package |\n| Qualquer stack com manifesto `compilatudo.json` | artefatos definidos pelo projeto |
 
 Projetos Python sem metadados de empacotamento recebem um ZIP do código-fonte em vez de uma wheel; isso preserva os arquivos e requirements.txt, mas não transforma automaticamente um script em APK ou executável nativo.
 
