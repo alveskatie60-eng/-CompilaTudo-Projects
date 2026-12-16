@@ -33,10 +33,13 @@ Também é possível compilar um projeto já presente na raiz do repositório ou
 | Gradle genérico | JAR/WAR/ZIP |
 | Maven | JAR/WAR |
 | Node.js | arquivos de `dist/` ou `build/` |
-| Python com pacote configurado | wheel e/ou source archive |
+| Python com pyproject.toml/setup.py | wheel e/ou source archive |
+| Python com requirements.txt sem metadados de pacote | ZIP do código-fonte, com dependências declaradas preservadas |
 | C/C++ com CMake | arquivos de `build/` |
 | Rust | binários de `target/release/` |
 | .NET | DLL/EXE/NuGet package |
+
+Projetos Python sem metadados de empacotamento recebem um ZIP do código-fonte em vez de uma wheel; isso preserva os arquivos e requirements.txt, mas não transforma automaticamente um script em APK ou executável nativo.
 
 Unity é identificado, mas não compilado: exige licença e setup específicos. Unreal Engine, Xcode/iOS, projetos sem pipeline de build e stacks não listadas ainda precisam de workflows próprios.
 
