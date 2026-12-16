@@ -83,4 +83,4 @@ Em 16/12/2026, projetos mínimos de demonstração foram compilados pelo fluxo d
 
 Os APKs dos testes Android ficam disponíveis como artefatos do GitHub Actions por 7 dias. Esses testes usam projetos sintéticos e confirmam a infraestrutura e os caminhos de compilação de referência; não garantem que qualquer projeto de terceiros compile sem ajustes. Dependências, plugins, versões de SDK, configurações e recursos nativos variam por projeto.
 
-O recebimento de ZIP por GitHub Release está configurado, mas ainda depende de um Release real com o ZIP anexado para validação ponta a ponta. Unity não está habilitado nesta versão; Unreal, iOS/Xcode e stacks não listadas exigem pipelines próprios.
+O recebimento de ZIP por `incoming/` foi testado ponta a ponta, incluindo extração, detecção, build e verificação do pacote. [Execução](https://github.com/alveskatie60-eng/-CompilaTudo-Projects/actions/runs/49923847667). O download automático via GitHub Release está configurado, mas ainda depende de um Release real com o asset ZIP anexado para validação ponta a ponta. Unity não está habilitado nesta versão; Unreal, iOS/Xcode e stacks não listadas exigem pipelines próprios.
