@@ -88,9 +88,16 @@ jobs:
 
       - name: Install Android SDK packages
         if: ${{ contains(fromJSON('["android_gradle","react_native","flutter","godot"]'), steps.prepare.outputs.stack) }}
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+          PROJECT_STACK: ${{ steps.prepare.outputs.stack }}
         run: |
+          set -euo pipefail
           yes | sdkmanager --licenses
           sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          if [ "$PROJECT_STACK" = "godot" ] && grep -Eq '^[[:space:]]*gradle_build/use_gradle_build=true' "$PROJECT_PATH/export_presets.cfg"; then
+            sdkmanager "ndk;27.2.12479018" "cmake;3.22.1"
+          fi
 
       - name: Configure Gradle
         if: ${{ contains(fromJSON('["android_gradle","react_native","gradle"]'), steps.prepare.outputs.stack) }}
