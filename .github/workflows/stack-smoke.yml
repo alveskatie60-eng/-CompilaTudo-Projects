@@ -13,7 +13,7 @@ permissions:
 jobs:
   flutter-android:
     name: Flutter Android debug APK and artifact validation
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -63,7 +63,7 @@ jobs:
 
   godot-android:
     name: Godot 4 Android debug APK and artifact validation
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -186,7 +186,7 @@ jobs:
 
   react-native-android:
     name: React Native Android debug APK and artifact validation
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
