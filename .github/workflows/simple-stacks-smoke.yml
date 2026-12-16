@@ -1,0 +1,313 @@
+name: CompilaTudo language stack smoke tests
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - ".github/workflows/simple-stacks-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  node:
+    name: Node.js build and artifact validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Create Node project
+        run: |
+          mkdir -p smoke/node/src smoke/node/public
+          cat > smoke/node/package.json <<'EOF'
+          {"name":"compilatudo-smoke","version":"1.0.0","scripts":{"build":"mkdir -p dist/assets && cp src/index.js dist/app.js && cp public/logo.svg dist/assets/logo.svg && printf '<html><body>CompilaTudo</body></html>\\n' > dist/index.html"}}
+          EOF
+          echo "console.log('CompilaTudo Node smoke');" > smoke/node/src/index.js
+          echo "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'></svg>" > smoke/node/public/logo.svg
+      - name: Prepare project with CompilaTudo intake
+        id: prepare
+        run: python3 scripts/prepare_project.py --project-dir smoke/node
+      - name: Install and build
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+        run: |
+          cd "$PROJECT_PATH"
+          npm install
+          npm run build
+      - name: Collect and verify artifacts
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+        run: |
+          python3 scripts/collect_artifacts.py --project "$PROJECT_PATH" --stack node --output artifacts
+          python3 scripts/verify_artifacts.py --directory artifacts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smoke-node
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 7
+
+  python:
+    name: Python package build and artifact validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Create Python package
+        run: |
+          mkdir -p smoke/python/src/compilatudo_smoke
+          cat > smoke/python/pyproject.toml <<'EOF'
+          [build-system]
+          requires = ["setuptools>=68", "wheel"]
+          build-backend = "setuptools.build_meta"
+          [project]
+          name = "compilatudo-smoke"
+          version = "1.0.0"
+          EOF
+          echo "__version__ = '1.0.0'" > smoke/python/src/compilatudo_smoke/__init__.py
+      - name: Prepare project with CompilaTudo intake
+        id: prepare
+        run: python3 scripts/prepare_project.py --project-dir smoke/python
+      - name: Build Python package
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+        run: |
+          cd "$PROJECT_PATH"
+          python -m pip install --upgrade pip build
+          python -m build
+      - name: Collect and verify artifacts
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+        run: |
+          python3 scripts/collect_artifacts.py --project "$PROJECT_PATH" --stack python --output artifacts
+          python3 scripts/verify_artifacts.py --directory artifacts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smoke-python
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 7
+
+  cmake:
+    name: CMake C++ build and artifact validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Create CMake project
+        run: |
+          mkdir -p smoke/cmake
+          cat > smoke/cmake/CMakeLists.txt <<'EOF'
+          cmake_minimum_required(VERSION 3.16)
+          project(compilatudo_smoke LANGUAGES CXX)
+          add_executable(compilatudo_smoke main.cpp)
+          EOF
+          cat > smoke/cmake/main.cpp <<'EOF'
+          #include <iostream>
+          int main() { std::cout << "CompilaTudo CMake smoke\n"; return 0; }
+          EOF
+      - name: Prepare project with CompilaTudo intake
+        id: prepare
+        run: python3 scripts/prepare_project.py --project-dir smoke/cmake
+      - name: Build CMake project
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+        run: |
+          cd "$PROJECT_PATH"
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --config Release --parallel
+      - name: Collect and verify artifacts
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+        run: |
+          python3 scripts/collect_artifacts.py --project "$PROJECT_PATH" --stack cmake --output artifacts
+          python3 scripts/verify_artifacts.py --directory artifacts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smoke-cmake
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 7
+
+  rust:
+    name: Rust release build and artifact validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Create Rust project
+        run: |
+          mkdir -p smoke/rust/src
+          cat > smoke/rust/Cargo.toml <<'EOF'
+          [package]
+          name = "compilatudo-smoke"
+          version = "1.0.0"
+          edition = "2021"
+          EOF
+          echo 'fn main() { println!("CompilaTudo Rust smoke"); }' > smoke/rust/src/main.rs
+      - name: Prepare project with CompilaTudo intake
+        id: prepare
+        run: python3 scripts/prepare_project.py --project-dir smoke/rust
+      - name: Build Rust project
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+        run: |
+          cd "$PROJECT_PATH"
+          cargo build --release
+      - name: Collect and verify artifacts
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+        run: |
+          python3 scripts/collect_artifacts.py --project "$PROJECT_PATH" --stack rust --output artifacts
+          python3 scripts/verify_artifacts.py --directory artifacts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smoke-rust
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 7
+
+  dotnet:
+    name: .NET release build and artifact validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+      - name: Create .NET project
+        run: dotnet new console --framework net8.0 --output smoke/dotnet
+      - name: Prepare project with CompilaTudo intake
+        id: prepare
+        run: python3 scripts/prepare_project.py --project-dir smoke/dotnet
+      - name: Build .NET project
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+        run: |
+          cd "$PROJECT_PATH"
+          dotnet restore
+          dotnet build --configuration Release --no-restore
+      - name: Collect and verify artifacts
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+        run: |
+          python3 scripts/collect_artifacts.py --project "$PROJECT_PATH" --stack dotnet --output artifacts
+          python3 scripts/verify_artifacts.py --directory artifacts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smoke-dotnet
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 7
+
+  maven:
+    name: Maven package build and artifact validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Create Maven project
+        run: |
+          mkdir -p smoke/maven/src/main/java/org/compilatudo
+          cat > smoke/maven/pom.xml <<'EOF'
+          <project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+            <modelVersion>4.0.0</modelVersion>
+            <groupId>org.compilatudo</groupId>
+            <artifactId>smoke</artifactId>
+            <version>1.0.0</version>
+            <properties><maven.compiler.release>17</maven.compiler.release><project.build.sourceEncoding>UTF-8</project.build.sourceEncoding></properties>
+          </project>
+          EOF
+          cat > smoke/maven/src/main/java/org/compilatudo/Main.java <<'EOF'
+          package org.compilatudo;
+          public class Main { public static void main(String[] args) { System.out.println("CompilaTudo Maven smoke"); } }
+          EOF
+      - name: Prepare project with CompilaTudo intake
+        id: prepare
+        run: python3 scripts/prepare_project.py --project-dir smoke/maven
+      - name: Build Maven project
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+        run: |
+          cd "$PROJECT_PATH"
+          mvn --batch-mode --no-transfer-progress package
+      - name: Collect and verify artifacts
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+        run: |
+          python3 scripts/collect_artifacts.py --project "$PROJECT_PATH" --stack maven --output artifacts
+          python3 scripts/verify_artifacts.py --directory artifacts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smoke-maven
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 7
+
+  gradle:
+    name: Gradle package build and artifact validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+      - name: Create Gradle project and wrapper
+        run: |
+          mkdir -p smoke/gradle/src/main/java/org/compilatudo
+          echo "rootProject.name = 'compilatudo-smoke'" > smoke/gradle/settings.gradle
+          cat > smoke/gradle/build.gradle <<'EOF'
+          plugins { id 'java' }
+          group = 'org.compilatudo'
+          version = '1.0.0'
+          EOF
+          echo 'package org.compilatudo; public class Main { public static void main(String[] args) { System.out.println("CompilaTudo Gradle smoke"); } }' > smoke/gradle/src/main/java/org/compilatudo/Main.java
+          cd smoke/gradle
+          gradle wrapper --gradle-version 8.11.1
+      - name: Prepare project with CompilaTudo intake
+        id: prepare
+        run: python3 scripts/prepare_project.py --project-dir smoke/gradle
+      - name: Build Gradle project
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+        run: |
+          cd "$PROJECT_PATH"
+          chmod +x ./gradlew
+          ./gradlew --no-daemon build
+      - name: Collect and verify artifacts
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+        run: |
+          python3 scripts/collect_artifacts.py --project "$PROJECT_PATH" --stack gradle --output artifacts
+          python3 scripts/verify_artifacts.py --directory artifacts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smoke-gradle
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 7
