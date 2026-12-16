@@ -12,7 +12,7 @@ permissions:
 
 jobs:
   flutter-android:
-    name: Flutter Android debug APK
+    name: Flutter Android debug APK and artifact validation
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -35,16 +35,34 @@ jobs:
           channel: stable
           cache: true
       - name: Create a minimal Flutter Android project
-        run: flutter create --platforms=android --project-name compilatudo_smoke "$RUNNER_TEMP/flutter_smoke"
-      - name: Build Flutter debug APK
-        working-directory: ${{ runner.temp }}/flutter_smoke
         run: |
+          mkdir -p .smoke
+          flutter create --platforms=android --project-name compilatudo_smoke "$GITHUB_WORKSPACE/.smoke/flutter_smoke"
+      - name: Prepare project with CompilaTudo intake
+        id: prepare
+        run: python3 scripts/prepare_project.py --project-dir .smoke/flutter_smoke
+      - name: Build Flutter debug APK
+        env:
+          PROJECT_PATH: \${{ steps.prepare.outputs.project_path }}
+        run: |
+          cd "$PROJECT_PATH"
           flutter pub get
           flutter build apk --debug
-          test -s build/app/outputs/flutter-apk/app-debug.apk
+      - name: Collect and verify artifacts
+        env:
+          PROJECT_PATH: \${{ steps.prepare.outputs.project_path }}
+        run: |
+          python3 scripts/collect_artifacts.py --project "$PROJECT_PATH" --stack flutter --output artifacts
+          python3 scripts/verify_artifacts.py --directory artifacts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smoke-flutter-android
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 7
 
   godot-android:
-    name: Godot 4 Android debug APK
+    name: Godot 4 Android debug APK and artifact validation
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -70,10 +88,8 @@ jobs:
       - name: Create minimal Godot Android project and debug signing key
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/godot_smoke"
-          cd "$RUNNER_TEMP/godot_smoke"
+          mkdir -p .smoke/godot_smoke "$HOME/.config/godot"
           keytool -genkeypair -v -keystore "$RUNNER_TEMP/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000 -storetype JKS
-          mkdir -p "$HOME/.config/godot"
           godot_mm="$(godot --version | sed -E 's/^([0-9]+\.[0-9]+).*/\1/')"
           cat > "$HOME/.config/godot/editor_settings-$godot_mm.tres" <<EOF
           [gd_resource type="EditorSettings" format=3]
@@ -85,6 +101,7 @@ jobs:
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           EOF
+          cd .smoke/godot_smoke
           cat > project.godot <<'EOF'
           config_version=5
           [application]
@@ -99,7 +116,7 @@ jobs:
           [gd_scene format=3]
           [node name="Main" type="Node2D"]
           EOF
-          cat > export_presets.cfg <<EOF
+          cat > export_presets.cfg <<'EOF'
           [preset.0]
           name="Android"
           platform="Android"
@@ -109,11 +126,13 @@ jobs:
           export_filter="all_resources"
           include_filter=""
           exclude_filter=""
-          export_path="$RUNNER_TEMP/compilatudo-godot-smoke.apk"
+          export_path="build/compilatudo-debug.apk"
           encryption_include_filters=""
           encryption_exclude_filters=""
           encrypt_pck=false
           encrypt_directory=false
+          script_export_mode=2
+          script_encryption_key=""
           [preset.0.options]
           custom_template/debug=""
           custom_template/release=""
@@ -124,29 +143,48 @@ jobs:
           architectures/arm64-v8a=true
           architectures/x86=false
           architectures/x86_64=false
-          keystore/debug="$RUNNER_TEMP/debug.keystore"
-          keystore/debug_user="androiddebugkey"
-          keystore/debug_password="android"
+          keystore/debug=""
+          keystore/debug_user=""
+          keystore/debug_password=""
           keystore/release=""
           keystore/release_user=""
           keystore/release_password=""
+          version/code=1
+          version/name="1.0"
           package/unique_name="org.compilatudo.smoke"
+          package/name="CompilaTudo Smoke"
+          package/signed=true
           EOF
+      - name: Prepare project with CompilaTudo intake
+        id: prepare
+        run: python3 scripts/prepare_project.py --project-dir .smoke/godot_smoke
       - name: Export Godot Android debug APK
         env:
-          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ runner.temp }}/debug.keystore
+          PROJECT_PATH: \${{ steps.prepare.outputs.project_path }}
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: \${{ runner.temp }}/debug.keystore
           GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
           GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
         run: |
           set -euo pipefail
+          cd "$PROJECT_PATH"
           godot --headless --install-export-templates --quit
-          godot --headless --editor --path "$RUNNER_TEMP/godot_smoke" --quit
-          godot --headless --verbose --path "$RUNNER_TEMP/godot_smoke" --export-debug "Android" "$RUNNER_TEMP/compilatudo-godot-smoke.apk"
-          test -s "$RUNNER_TEMP/compilatudo-godot-smoke.apk"
-          python3 -c "import zipfile; z=zipfile.ZipFile('$RUNNER_TEMP/compilatudo-godot-smoke.apk'); assert z.testzip() is None; assert 'AndroidManifest.xml' in z.namelist()"
+          godot --headless --editor --path . --quit
+          godot --headless --verbose --path . --export-debug "Android" build/compilatudo-debug.apk
+      - name: Collect and verify artifacts
+        env:
+          PROJECT_PATH: \${{ steps.prepare.outputs.project_path }}
+        run: |
+          python3 scripts/collect_artifacts.py --project "$PROJECT_PATH" --stack godot --output artifacts
+          python3 scripts/verify_artifacts.py --directory artifacts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smoke-godot-android
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 7
 
   react-native-android:
-    name: React Native Android debug APK
+    name: React Native Android debug APK and artifact validation
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -168,13 +206,35 @@ jobs:
           yes | sdkmanager --licenses
           sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
       - name: Create minimal React Native project
-        run: npx --yes @react-native-community/cli@15.0.1 init CompilaTudoSmoke --version 0.76.9 --skip-install --pm npm --skip-git-init
-      - name: Install dependencies
-        working-directory: CompilaTudoSmoke
-        run: npm install
-      - name: Build React Native debug APK
-        working-directory: CompilaTudoSmoke/android
         run: |
+          mkdir -p .smoke
+          cd .smoke
+          npx --yes @react-native-community/cli@15.0.1 init CompilaTudoSmoke --version 0.76.9 --skip-install --pm npm --skip-git-init
+      - name: Prepare project with CompilaTudo intake
+        id: prepare
+        run: python3 scripts/prepare_project.py --project-dir .smoke/CompilaTudoSmoke
+      - name: Install dependencies
+        env:
+          PROJECT_PATH: \${{ steps.prepare.outputs.project_path }}
+        run: |
+          cd "$PROJECT_PATH"
+          npm install
+      - name: Build React Native debug APK
+        env:
+          PROJECT_PATH: \${{ steps.prepare.outputs.project_path }}
+        run: |
+          cd "$PROJECT_PATH/android"
           chmod +x ./gradlew
           ./gradlew --no-daemon --stacktrace assembleDebug
-          test -s app/build/outputs/apk/debug/app-debug.apk
+      - name: Collect and verify artifacts
+        env:
+          PROJECT_PATH: \${{ steps.prepare.outputs.project_path }}
+        run: |
+          python3 scripts/collect_artifacts.py --project "$PROJECT_PATH" --stack react_native --output artifacts
+          python3 scripts/verify_artifacts.py --directory artifacts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smoke-react-native-android
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 7
