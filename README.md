@@ -68,7 +68,7 @@ Esse adaptador é extensível, não uma promessa de que toda plataforma ou ferra
 | Python com requirements.txt sem metadados de pacote | ZIP do código-fonte, com dependências declaradas preservadas |
 | C/C++ com CMake | arquivos de `build/` |
 | Rust | binários de `target/release/` |
-| Go (módulo com `main.go` na raiz) | executável em `build/compilatudo` |
+| Go (módulo com `main.go` na raiz) | executável em `build/compilatudo` |\n| Swift Package Manager | binários de `.build/release/` |
 | .NET | DLL/EXE/NuGet package |\n| Qualquer stack com manifesto customizado | artefatos definidos pelo projeto |\n| Qualquer stack com manifesto `compilatudo.json` | artefatos definidos pelo projeto |
 
 Projetos Python sem metadados de empacotamento recebem um ZIP do código-fonte em vez de uma wheel; isso preserva os arquivos e requirements.txt, mas não transforma automaticamente um script em APK ou executável nativo.
