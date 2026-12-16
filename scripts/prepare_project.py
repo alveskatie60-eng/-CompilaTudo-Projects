@@ -100,6 +100,8 @@ def locate_project(base: Path) -> Path:
     return roots[0]
 
 def classify(project: Path) -> str:
+    if (project / "compilatudo.json").is_file():
+        return "custom"
     if (project / "project.godot").is_file():
         return "godot"
     if (project / "pubspec.yaml").is_file():
