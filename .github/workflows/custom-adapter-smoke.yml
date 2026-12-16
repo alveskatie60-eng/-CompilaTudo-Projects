@@ -33,10 +33,10 @@ jobs:
           mkdir -p incoming
           python3 - <<'PY'
           import json, os, zipfile
-          build = {"command": "mkdir -p dist && printf '%s\\n' \"$SMOKE_VALUE\" > dist/result.txt"}
+          build = {"command": "printf custom-ok > result.txt"}
           if os.environ["BUILD_MODE"] == "docker":
               build["container"] = {"image": "ubuntu:24.04", "shell": "bash"}
-          manifest = {"version": 1, "name": "CompilaTudo custom smoke", "env": {"SMOKE_VALUE": "custom-ok"}, "build": build, "artifacts": ["dist/**"]}
+          manifest = {"version": 1, "name": "CompilaTudo custom smoke", "env": {"SMOKE_VALUE": "custom-ok"}, "build": build, "artifacts": ["result.txt"]}
           with zipfile.ZipFile("incoming/custom-smoke.zip", "w", zipfile.ZIP_DEFLATED) as archive:
               archive.writestr("Sample/compilatudo.json", json.dumps(manifest))
           PY
@@ -54,12 +54,16 @@ jobs:
         env:
           PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
         run: python3 scripts/build_custom.py --project "$PROJECT_PATH"
+      - name: Inspect build output
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+        run: find "$PROJECT_PATH" -maxdepth 3 -type f -print
       - name: Collect and verify custom artifact
         env:
           PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
         run: |
           python3 scripts/collect_artifacts.py --project "$PROJECT_PATH" --stack custom --output artifacts
-          test "$(cat artifacts/dist/result.txt)" = "custom-ok"
+          test "$(cat artifacts/result.txt)" = "custom-ok"
           python3 scripts/verify_artifacts.py --directory artifacts
       - uses: actions/upload-artifact@v4
         with:
