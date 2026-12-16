@@ -123,6 +123,7 @@ jobs:
         run: |
           set -euo pipefail
           godot --headless --editor --path "$RUNNER_TEMP/godot_smoke" --quit
-          godot --headless --path "$RUNNER_TEMP/godot_smoke" --install-android-build-template --export-debug "Android" "$RUNNER_TEMP/compilatudo-godot-smoke.apk"
+          godot --headless --editor --path "$RUNNER_TEMP/godot_smoke" --install-android-build-template --quit
+          godot --headless --verbose --path "$RUNNER_TEMP/godot_smoke" --export-debug "Android" "$RUNNER_TEMP/compilatudo-godot-smoke.apk"
           test -s "$RUNNER_TEMP/compilatudo-godot-smoke.apk"
           python3 -c "import zipfile; z=zipfile.ZipFile('$RUNNER_TEMP/compilatudo-godot-smoke.apk'); assert z.testzip() is None; assert 'AndroidManifest.xml' in z.namelist()"
