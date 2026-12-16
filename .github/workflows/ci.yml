@@ -36,4 +36,4 @@ jobs:
       - name: Run intake unit tests
         run: python -m unittest discover -s tests -v
       - name: Validate Python scripts
-        run: python -m py_compile scripts/prepare_project.py scripts/collect_artifacts.py
+        run: python -m py_compile scripts/prepare_project.py scripts/collect_artifacts.py scripts/verify_artifacts.py
