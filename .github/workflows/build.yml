@@ -194,7 +194,7 @@ jobs:
             exit 1
           fi
           mkdir -p build
-          godot --headless --path . --export-debug "Android" build/compilatudo-debug.apk
+          godot --headless --path . --install-android-build-template --export-debug "Android" build/compilatudo-debug.apk
 
       - name: Configure Python
         if: ${{ steps.prepare.outputs.stack == 'python' }}
