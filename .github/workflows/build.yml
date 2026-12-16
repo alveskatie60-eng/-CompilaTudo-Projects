@@ -2,172 +2,280 @@ name: CompilaTudo Multi-Stack
 
 on:
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Tag do Release que contém o ZIP (deixe vazio para projeto já presente no repositório)"
+        required: false
+        type: string
+      archive_name:
+        description: "Nome exato do arquivo ZIP anexado ao Release"
+        required: false
+        default: "project.zip"
+        type: string
+      project_dir:
+        description: "Pasta do projeto dentro do ZIP (opcional; use . se estiver na raiz)"
+        required: false
+        type: string
+      godot_version:
+        description: "Versão exata do Godot 4 usada pelo projeto"
+        required: true
+        default: "4.4.1"
+        type: string
   push:
     branches: [ main ]
+    paths-ignore:
+      - ".github/**"
+      - "scripts/**"
+      - "tests/**"
+      - "README.md"
+      - "docs/**"
 
 permissions:
   contents: read
 
 concurrency:
-  group: build-${{ github.ref }}
-  cancel-in-progress: true
+  group: compilatudo-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  detect:
-    runs-on: ubuntu-latest
-    outputs:
-      gradle: ${{ steps.detect.outputs.gradle }}
-      flutter: ${{ steps.detect.outputs.flutter }}
-      godot: ${{ steps.detect.outputs.godot }}
-      node: ${{ steps.detect.outputs.node }}
-      python: ${{ steps.detect.outputs.python }}
-      cmake: ${{ steps.detect.outputs.cmake }}
-      rust: ${{ steps.detect.outputs.rust }}
-      unity: ${{ steps.detect.outputs.unity }}
-    steps:
-      - uses: actions/checkout@v4
-      - id: detect
-        shell: bash
-        run: |
-          set_output() { echo "$1=$2" >> "$GITHUB_OUTPUT"; }
-          [ -f gradlew ] || [ -f settings.gradle ] || [ -f settings.gradle.kts ] || [ -f build.gradle ] || [ -f build.gradle.kts ] && set_output gradle true || set_output gradle false
-          [ -f pubspec.yaml ] && set_output flutter true || set_output flutter false
-          [ -f project.godot ] && set_output godot true || set_output godot false
-          [ -f package.json ] && set_output node true || set_output node false
-          [ -f pyproject.toml ] || [ -f requirements.txt ] && set_output python true || set_output python false
-          [ -f CMakeLists.txt ] && set_output cmake true || set_output cmake false
-          [ -f Cargo.toml ] && set_output rust true || set_output rust false
-          [ -f ProjectSettings/ProjectVersion.txt ] && set_output unity true || set_output unity false
-          echo "Detecção concluída."
-
   build:
-    needs: detect
+    name: Detect and build project
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout infrastructure
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Download ZIP from GitHub Release
+        if: ${{ inputs.release_tag != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          ARCHIVE_NAME: ${{ inputs.archive_name }}
+        run: |
+          set -euo pipefail
+          case "$ARCHIVE_NAME" in
+            ""|*/..*|/*) echo "::error::Nome de arquivo inválido."; exit 1 ;;
+          esac
+          mkdir -p incoming
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$ARCHIVE_NAME" --dir incoming --clobber
+          test -f "incoming/$ARCHIVE_NAME"
+
+      - name: Prepare and identify project
+        id: prepare
+        env:
+          PROJECT_DIR_INPUT: ${{ inputs.project_dir }}
+        run: |
+          set -euo pipefail
+          args=(--destination .work/project)
+          if [ -n "${PROJECT_DIR_INPUT:-}" ]; then args+=(--project-dir "$PROJECT_DIR_INPUT"); fi
+          python3 scripts/prepare_project.py "${args[@]}"
 
       - name: Configure Java
-        if: needs.detect.outputs.gradle == 'true' || needs.detect.outputs.flutter == 'true' || needs.detect.outputs.godot == 'true'
+        if: ${{ contains(fromJSON('["android_gradle","react_native","flutter","godot","gradle","maven"]'), steps.prepare.outputs.stack) }}
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: "17"
 
       - name: Configure Android SDK
-        if: needs.detect.outputs.gradle == 'true' || needs.detect.outputs.flutter == 'true' || needs.detect.outputs.godot == 'true'
+        if: ${{ contains(fromJSON('["android_gradle","react_native","flutter","godot"]'), steps.prepare.outputs.stack) }}
         uses: android-actions/setup-android@v3
 
       - name: Install Android SDK packages
-        if: needs.detect.outputs.gradle == 'true' || needs.detect.outputs.flutter == 'true' || needs.detect.outputs.godot == 'true'
+        if: ${{ contains(fromJSON('["android_gradle","react_native","flutter","godot"]'), steps.prepare.outputs.stack) }}
         run: |
           yes | sdkmanager --licenses
           sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
 
-      - name: Build Gradle Android project
-        if: needs.detect.outputs.gradle == 'true'
+      - name: Configure Gradle
+        if: ${{ contains(fromJSON('["android_gradle","react_native","gradle"]'), steps.prepare.outputs.stack) }}
         uses: gradle/actions/setup-gradle@v4
-      - name: Run Gradle build
-        if: needs.detect.outputs.gradle == 'true'
-        shell: bash
+
+      - name: Build Android Gradle project
+        if: ${{ steps.prepare.outputs.stack == 'android_gradle' }}
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
         run: |
-          if [ -f ./gradlew ]; then
-            chmod +x ./gradlew
-            ./gradlew --no-daemon assembleDebug
-          else
-            gradle --no-daemon assembleDebug
+          set -euo pipefail
+          cd "$PROJECT_PATH"
+          if [ ! -f ./gradlew ]; then
+            echo "::error::O projeto Gradle precisa incluir o Gradle Wrapper (gradlew)."
+            exit 1
           fi
+          chmod +x ./gradlew
+          ./gradlew --no-daemon --stacktrace assembleDebug
+
+      - name: Configure Node.js
+        if: ${{ contains(fromJSON('["node","react_native"]'), steps.prepare.outputs.stack) }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Node dependencies
+        if: ${{ contains(fromJSON('["node","react_native"]'), steps.prepare.outputs.stack) }}
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+        run: |
+          set -euo pipefail
+          cd "$PROJECT_PATH"
+          if [ -f package-lock.json ]; then npm ci; elif [ -f yarn.lock ]; then corepack enable && yarn install --immutable; elif [ -f pnpm-lock.yaml ]; then corepack enable && pnpm install --frozen-lockfile; else npm install; fi
+
+      - name: Build Node project
+        if: ${{ steps.prepare.outputs.stack == 'node' }}
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+        run: |
+          cd "$PROJECT_PATH"
+          npm run build --if-present
+
+      - name: Build React Native Android APK
+        if: ${{ steps.prepare.outputs.stack == 'react_native' }}
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+        run: |
+          set -euo pipefail
+          cd "$PROJECT_PATH/android"
+          if [ ! -f ./gradlew ]; then
+            echo "::error::O projeto React Native precisa de android/gradlew."
+            exit 1
+          fi
+          chmod +x ./gradlew
+          ./gradlew --no-daemon --stacktrace assembleDebug
 
       - name: Configure Flutter
-        if: needs.detect.outputs.flutter == 'true'
+        if: ${{ steps.prepare.outputs.stack == 'flutter' }}
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
-      - name: Build Flutter APK
-        if: needs.detect.outputs.flutter == 'true'
+
+      - name: Build Flutter debug APK
+        if: ${{ steps.prepare.outputs.stack == 'flutter' }}
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
         run: |
+          set -euo pipefail
+          cd "$PROJECT_PATH"
           flutter pub get
-          flutter build apk --release
+          flutter build apk --debug
 
       - name: Configure Godot 4
-        if: needs.detect.outputs.godot == 'true'
+        if: ${{ steps.prepare.outputs.stack == 'godot' }}
         uses: chickensoft-games/setup-godot@v2
         with:
-          version: 4.4.1
+          version: ${{ inputs.godot_version || '4.4.1' }}
           use-dotnet: false
           include-templates: true
-      - name: Validate Godot Android export preset
-        if: needs.detect.outputs.godot == 'true'
-        shell: bash
+
+      - name: Export Godot Android debug APK
+        if: ${{ steps.prepare.outputs.stack == 'godot' }}
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
         run: |
-          godot --headless --path . --editor --quit
-          if ! grep -q 'name="Android"' export_presets.cfg 2>/dev/null; then
-            echo "::error::Crie um preset de exportação Android com o nome exato Android em export_presets.cfg."
+          set -euo pipefail
+          cd "$PROJECT_PATH"
+          godot --headless --editor --path . --quit
+          if ! grep -Eq 'name="Android"' export_presets.cfg 2>/dev/null; then
+            echo "::error::Falta o preset de exportação Android com o nome exato Android em export_presets.cfg."
             exit 1
           fi
           mkdir -p build
-          godot --headless --path . --export-release "Android" build/game.apk
-
-      - name: Configure Node.js
-        if: needs.detect.outputs.node == 'true'
-        uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: npm
-      - name: Build Node project
-        if: needs.detect.outputs.node == 'true'
-        shell: bash
-        run: |
-          if [ -f package-lock.json ]; then npm ci; else npm install; fi
-          npm run build --if-present
+          godot --headless --path . --export-debug "Android" build/compilatudo-debug.apk
 
       - name: Configure Python
-        if: needs.detect.outputs.python == 'true'
+        if: ${{ steps.prepare.outputs.stack == 'python' }}
         uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
-      - name: Build Python project
-        if: needs.detect.outputs.python == 'true'
-        shell: bash
+          python-version: "3.12"
+
+      - name: Build Python package
+        if: ${{ steps.prepare.outputs.stack == 'python' }}
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
         run: |
+          set -euo pipefail
+          cd "$PROJECT_PATH"
           python -m pip install --upgrade pip build
           if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-          if [ -f pyproject.toml ]; then python -m build; fi
+          python -m build
 
       - name: Build C or C++ project
-        if: needs.detect.outputs.cmake == 'true'
+        if: ${{ steps.prepare.outputs.stack == 'cmake' }}
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
         run: |
+          set -euo pipefail
+          cd "$PROJECT_PATH"
           cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
           cmake --build build --config Release --parallel
 
-      - name: Build Rust project
-        if: needs.detect.outputs.rust == 'true'
+      - name: Configure Rust
+        if: ${{ steps.prepare.outputs.stack == 'rust' }}
         uses: dtolnay/rust-toolchain@stable
-      - name: Compile Rust
-        if: needs.detect.outputs.rust == 'true'
-        run: cargo build --release --locked
 
-      - name: Unity status
-        if: needs.detect.outputs.unity == 'true'
+      - name: Build Rust project
+        if: ${{ steps.prepare.outputs.stack == 'rust' }}
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
         run: |
-          echo "::warning::Unity detectado. O build automatizado requer configurar uma licença Unity válida em GitHub Secrets antes de habilitar a compilação."
+          cd "$PROJECT_PATH"
+          cargo build --release
 
-      - name: Upload build outputs
-        if: always()
+      - name: Build generic Gradle project
+        if: ${{ steps.prepare.outputs.stack == 'gradle' }}
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+        run: |
+          set -euo pipefail
+          cd "$PROJECT_PATH"
+          test -f ./gradlew || { echo "::error::O projeto precisa incluir gradlew."; exit 1; }
+          chmod +x ./gradlew
+          ./gradlew --no-daemon --stacktrace build
+
+      - name: Build Maven project
+        if: ${{ steps.prepare.outputs.stack == 'maven' }}
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+        run: |
+          cd "$PROJECT_PATH"
+          mvn --batch-mode --no-transfer-progress package
+
+      - name: Configure .NET
+        if: ${{ steps.prepare.outputs.stack == 'dotnet' }}
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Build .NET project
+        if: ${{ steps.prepare.outputs.stack == 'dotnet' }}
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+        run: |
+          set -euo pipefail
+          cd "$PROJECT_PATH"
+          dotnet restore
+          dotnet build --configuration Release --no-restore
+
+      - name: Unity limitation
+        if: ${{ steps.prepare.outputs.stack == 'unity' }}
+        run: |
+          echo "::error::Unity requer licença e configuração específica; o build não está habilitado nesta versão."
+          exit 1
+
+      - name: Collect and verify artifacts
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+          PROJECT_STACK: ${{ steps.prepare.outputs.stack }}
+        run: |
+          python3 scripts/collect_artifacts.py --project "$PROJECT_PATH" --stack "$PROJECT_STACK" --output .artifacts
+
+      - name: Upload compiled artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: compilatudo-build-${{ github.run_number }}
-          path: |
-            **/build/outputs/**/*.apk
-            **/build/outputs/**/*.aab
-            **/build/app/outputs/**/*.apk
-            **/build/app/outputs/**/*.aab
-            build/**/*.apk
-            build/**/*.aab
-            build/**
-            dist/**
-            **/dist/**
-            target/release/**
-            **/target/release/**
-          if-no-files-found: warn
+          name: compilatudo-${{ steps.prepare.outputs.stack }}-${{ github.run_number }}
+          path: .artifacts/
+          if-no-files-found: error
           retention-days: 14
