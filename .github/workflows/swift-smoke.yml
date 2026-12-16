@@ -1,0 +1,56 @@
+name: CompilaTudo Swift smoke test
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - ".github/workflows/swift-smoke.yml"
+      - "scripts/**"
+      - "tests/**"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  swift-package:
+    name: Swift Package Manager build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: swift-actions/setup-swift@v2
+        with:
+          swift-version: "6.0"
+      - name: Create Swift package ZIP
+        run: |
+          mkdir -p incoming
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("incoming/swift-smoke.zip", "w", zipfile.ZIP_DEFLATED) as archive:
+              archive.writestr("SwiftDemo/Package.swift", "// swift-tools-version: 6.0\nimport PackageDescription\nlet package = Package(name: \"SwiftDemo\", targets: [.executableTarget(name: \"SwiftDemo\")])\n")
+              archive.writestr("SwiftDemo/Sources/SwiftDemo/main.swift", 'print("CompilaTudo Swift OK")\n')
+          PY
+      - name: Detect Swift project
+        id: prepare
+        run: python3 scripts/prepare_project.py --destination .work/project
+      - name: Assert Swift detection
+        env:
+          STACK: ${{ steps.prepare.outputs.stack }}
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+        run: |
+          test "$STACK" = "swift"
+          swift build --package-path "$PROJECT_PATH" --configuration release
+      - name: Collect and verify output
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+        run: |
+          python3 scripts/collect_artifacts.py --project "$PROJECT_PATH" --stack swift --output artifacts
+          python3 scripts/verify_artifacts.py --directory artifacts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smoke-swift-linux
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 7
