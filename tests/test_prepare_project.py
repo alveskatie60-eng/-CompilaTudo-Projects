@@ -69,6 +69,15 @@ class PrepareProjectTests(unittest.TestCase):
             (root / "main.go").write_text("package main\\nfunc main() {}\\n", encoding="utf-8")
             self.assertEqual(prepare.classify(root), "go")
 
+    def test_detect_xcode_project(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            project = root / "Demo.xcodeproj"
+            project.mkdir()
+            (project / "project.pbxproj").write_text("// project", encoding="utf-8")
+            self.assertTrue(prepare.has_marker(root))
+            self.assertEqual(prepare.classify(root), "xcode")
+
     def test_detect_swift_package(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
