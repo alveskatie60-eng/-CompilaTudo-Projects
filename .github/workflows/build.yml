@@ -188,6 +188,7 @@ jobs:
         run: |
           set -euo pipefail
           cd "$PROJECT_PATH"
+          godot --headless --install-export-templates --quit
           godot --headless --editor --path . --quit
           if ! grep -Eq 'name="Android"' export_presets.cfg 2>/dev/null; then
             echo "::error::Falta o preset de exportação Android com o nome exato Android em export_presets.cfg."
