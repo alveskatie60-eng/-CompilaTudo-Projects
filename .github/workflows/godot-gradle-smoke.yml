@@ -120,8 +120,7 @@ jobs:
           godot --headless --install-export-templates --quit
           godot --headless --editor --path . --quit
           mkdir -p build
-          godot --headless --editor --path . --install-android-build-template --quit
-          godot --headless --verbose --path . --export-debug "Android" build/compilatudo-debug.apk
+          godot --headless --verbose --path . --install-android-build-template --export-debug "Android" build/compilatudo-debug.apk
       - name: Collect and verify artifacts
         env:
           PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
