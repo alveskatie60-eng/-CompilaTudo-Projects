@@ -43,14 +43,14 @@ jobs:
         run: python3 scripts/prepare_project.py --project-dir smoke/flutter_smoke
       - name: Build Flutter debug APK
         env:
-          PROJECT_PATH: \${{ steps.prepare.outputs.project_path }}
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
         run: |
           cd "$PROJECT_PATH"
           flutter pub get
           flutter build apk --debug
       - name: Collect and verify artifacts
         env:
-          PROJECT_PATH: \${{ steps.prepare.outputs.project_path }}
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
         run: |
           python3 scripts/collect_artifacts.py --project "$PROJECT_PATH" --stack flutter --output artifacts
           python3 scripts/verify_artifacts.py --directory artifacts
@@ -160,8 +160,8 @@ jobs:
         run: python3 scripts/prepare_project.py --project-dir smoke/godot_smoke
       - name: Export Godot Android debug APK
         env:
-          PROJECT_PATH: \${{ steps.prepare.outputs.project_path }}
-          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: \${{ runner.temp }}/debug.keystore
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ runner.temp }}/debug.keystore
           GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
           GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
         run: |
@@ -173,7 +173,7 @@ jobs:
           godot --headless --verbose --path . --export-debug "Android" build/compilatudo-debug.apk
       - name: Collect and verify artifacts
         env:
-          PROJECT_PATH: \${{ steps.prepare.outputs.project_path }}
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
         run: |
           python3 scripts/collect_artifacts.py --project "$PROJECT_PATH" --stack godot --output artifacts
           python3 scripts/verify_artifacts.py --directory artifacts
@@ -216,20 +216,20 @@ jobs:
         run: python3 scripts/prepare_project.py --project-dir smoke/CompilaTudoSmoke
       - name: Install dependencies
         env:
-          PROJECT_PATH: \${{ steps.prepare.outputs.project_path }}
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
         run: |
           cd "$PROJECT_PATH"
           npm install
       - name: Build React Native debug APK
         env:
-          PROJECT_PATH: \${{ steps.prepare.outputs.project_path }}
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
         run: |
           cd "$PROJECT_PATH/android"
           chmod +x ./gradlew
           ./gradlew --no-daemon --stacktrace assembleDebug
       - name: Collect and verify artifacts
         env:
-          PROJECT_PATH: \${{ steps.prepare.outputs.project_path }}
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
         run: |
           python3 scripts/collect_artifacts.py --project "$PROJECT_PATH" --stack react_native --output artifacts
           python3 scripts/verify_artifacts.py --directory artifacts
