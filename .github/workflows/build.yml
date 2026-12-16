@@ -22,7 +22,7 @@ on:
         default: "4.4.1"
         type: string
   push:
-    branches: [ main, ci-android-smoke ]
+    branches: [ main ]
     paths-ignore:
       - ".github/**"
       - "scripts/**"
