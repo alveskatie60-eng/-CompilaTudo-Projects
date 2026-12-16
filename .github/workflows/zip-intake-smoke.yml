@@ -32,10 +32,14 @@ jobs:
           PY
       - name: Prepare project from incoming ZIP
         id: prepare
+        run: python3 scripts/prepare_project.py --destination .work/project
+      - name: Validate ZIP intake result
+        env:
+          DETECTED_STACK: ${{ steps.prepare.outputs.stack }}
+          ARCHIVE_USED: ${{ steps.prepare.outputs.archive_used }}
         run: |
-          python3 scripts/prepare_project.py --destination .work/project
-          test "${{ steps.prepare.outputs.stack }}" = "python"
-          test "${{ steps.prepare.outputs.archive_used }}" = "true"
+          test "$DETECTED_STACK" = "python"
+          test "$ARCHIVE_USED" = "true"
       - name: Build Python package
         env:
           PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
