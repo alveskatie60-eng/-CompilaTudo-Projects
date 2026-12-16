@@ -1,0 +1,56 @@
+name: CompilaTudo ZIP intake smoke test
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - ".github/workflows/zip-intake-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  zip-intake:
+    name: Detect, extract, build, and verify a ZIP project
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Create a representative ZIP in incoming
+        run: |
+          python3 - <<'PY'
+          import zipfile
+          with zipfile.ZipFile("incoming/compilatudo-smoke.zip", "w", zipfile.ZIP_DEFLATED) as archive:
+              archive.writestr("Example/pyproject.toml", "[build-system]\nrequires = ['setuptools>=68', 'wheel']\nbuild-backend = 'setuptools.build_meta'\n[project]\nname = 'compilatudo-zip-smoke'\nversion = '1.0.0'\n")
+              archive.writestr("Example/src/compilatudo_zip_smoke/__init__.py", "__version__ = '1.0.0'\n")
+          PY
+      - name: Prepare project from incoming ZIP
+        id: prepare
+        run: |
+          python3 scripts/prepare_project.py --destination .work/project
+          test "${{ steps.prepare.outputs.stack }}" = "python"
+          test "${{ steps.prepare.outputs.archive_used }}" = "true"
+      - name: Build Python package
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+        run: |
+          cd "$PROJECT_PATH"
+          python -m pip install --upgrade pip build
+          python -m build
+      - name: Collect and verify artifacts
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+        run: |
+          python3 scripts/collect_artifacts.py --project "$PROJECT_PATH" --stack python --output artifacts
+          python3 scripts/verify_artifacts.py --directory artifacts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smoke-zip-intake
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 7
