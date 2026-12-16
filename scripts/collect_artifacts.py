@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Collect build outputs into one uploadable folder."""
-import argparse, shutil, sys
+import argparse, json, shutil, sys
 from pathlib import Path
 
 def main():
@@ -13,7 +13,7 @@ def main():
     if out.exists():
         shutil.rmtree(out)
     out.mkdir(parents=True)
-    patterns = {
+    patterns = {\n        "custom": (),
         "godot": ("*.apk", "*.aab", "*.pck"),
         "flutter": ("*.apk", "*.aab"),
         "android_gradle": ("*.apk", "*.aab", "*.aar"),
@@ -27,7 +27,7 @@ def main():
         "dotnet": ("*",),
         "node": ("*",),
     }
-    roots = {
+    roots = {\n        "custom": (root,),
         "godot": (root / "build",),
         "flutter": (root / "build" / "app" / "outputs",),
         "android_gradle": tuple(root.glob("**/build/outputs")),
