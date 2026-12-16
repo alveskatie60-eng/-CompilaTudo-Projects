@@ -26,7 +26,7 @@ Também é possível compilar um projeto já presente na raiz do repositório ou
 
 | Tecnologia | Saída esperada |
 |---|---|
-| Android nativo (Gradle, Java/Kotlin) | APK de depuração |
+| Android nativo (Gradle, Java/Kotlin; inclui `gradlew`) | APK de depuração |
 | React Native com pasta Android | APK de depuração |
 | Flutter com plataforma Android | APK de depuração |
 | Godot 4 com preset Android | APK de depuração |
@@ -47,7 +47,7 @@ Unity é identificado, mas não compilado: exige licença e setup específicos. 
 - O workflow usa os templates de exportação fornecidos para a versão configurada.
 - Projetos Godot C#/.NET não estão habilitados nesta configuração.
 
-## Assinatura e publicação
+## Requisitos de projetos Gradle\n\nProjetos Android e Gradle precisam incluir o Gradle Wrapper (`gradlew`, `gradlew.bat` e a pasta `gradle/wrapper/`). A infraestrutura não baixa nem inventa um wrapper para o projeto.\n\n## Assinatura e publicação
 
 Os APKs gerados por Android nativo, Flutter, React Native e Godot são builds de depuração. Para publicar na Google Play ou distribuir uma versão assinada, será necessário configurar um keystore e credenciais como GitHub Actions Secrets, sem colocar esses arquivos no repositório. AAB de produção não está habilitado por padrão.
 
