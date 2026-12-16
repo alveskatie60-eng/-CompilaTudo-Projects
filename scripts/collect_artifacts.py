@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Collect build outputs into one uploadable folder."""
-import argparse, json, shutil, sys
+import argparse, glob, json, shutil, sys
 from pathlib import Path
 
 def main():
@@ -52,7 +52,7 @@ def main():
                 rel = Path(pattern) if isinstance(pattern, str) else Path("/")
                 if not isinstance(pattern, str) or rel.is_absolute() or ".." in rel.parts:
                     raise ValueError(f"padrão inseguro: {pattern}")
-                found.update(item for item in root.glob(pattern) if item.is_file())
+                found.update(Path(item) for item in glob.glob(str(root / pattern), recursive=True) if Path(item).is_file())
         except (OSError, KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
             print(f"Manifesto custom inválido: {exc}", file=sys.stderr)
             return 2
