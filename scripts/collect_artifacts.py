@@ -27,6 +27,7 @@ def main():
         "dotnet": ("*",),
         "node": ("*",),
         "swift": ("*",),
+        "xcode": ("*.zip",),
     }
     roots = {
         "godot": (root / "build",),
@@ -42,6 +43,7 @@ def main():
         "dotnet": (root / "bin" / "Release",),
         "node": (root / "dist", root / "build"),
         "swift": (root / ".build" / "release",),
+        "xcode": (root / "build",),
     }
     found = set()
     if args.stack == "custom":
