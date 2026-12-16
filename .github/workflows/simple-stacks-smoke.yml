@@ -311,3 +311,48 @@ jobs:
           path: artifacts/
           if-no-files-found: error
           retention-days: 7
+
+  go:
+    name: Go application build and artifact validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Create Go project
+        run: |
+          mkdir -p smoke/go
+          cat > smoke/go/go.mod <<'EOF'
+          module example.com/compilatudo-smoke
+          go 1.22
+          EOF
+          cat > smoke/go/main.go <<'EOF'
+          package main
+          import "fmt"
+          func main() { fmt.Println("CompilaTudo Go smoke") }
+          EOF
+      - name: Prepare project with CompilaTudo intake
+        id: prepare
+        run: python3 scripts/prepare_project.py --project-dir smoke/go
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: ${{ steps.prepare.outputs.project_path }}/go.mod
+      - name: Build Go application
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+        run: |
+          cd "$PROJECT_PATH"
+          mkdir -p build
+          go build -trimpath -o build/compilatudo .
+      - name: Collect and verify artifacts
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+        run: |
+          python3 scripts/collect_artifacts.py --project "$PROJECT_PATH" --stack go --output artifacts
+          python3 scripts/verify_artifacts.py --directory artifacts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smoke-go
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 7
