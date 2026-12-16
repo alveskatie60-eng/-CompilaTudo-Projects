@@ -1,4 +1,5 @@
 import importlib.util
+import json
 import tempfile
 import unittest
 import zipfile
@@ -21,6 +22,9 @@ class VerifyArtifactsTests(unittest.TestCase):
             self.assertEqual(manifest["artifact_count"], 1)
             self.assertEqual(len(manifest["artifacts"][0]["sha256"]), 64)
             self.assertTrue((root / "build-manifest.json").is_file())
+            saved = json.loads((root / "build-manifest.json").read_text(encoding="utf-8"))
+            self.assertEqual(saved["artifact_count"], 1)
+            self.assertEqual(saved["artifacts"][0]["file"], "app-debug.apk")
 
     def test_reject_invalid_apk(self):
         with tempfile.TemporaryDirectory() as tmp:
