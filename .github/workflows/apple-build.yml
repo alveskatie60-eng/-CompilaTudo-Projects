@@ -1,0 +1,122 @@
+name: CompilaTudo Apple Platforms
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Tag do Release que contém o ZIP do projeto"
+        required: true
+        type: string
+      archive_name:
+        description: "Nome exato do ZIP anexado ao Release"
+        required: true
+        default: "project.zip"
+        type: string
+      project_dir:
+        description: "Pasta do projeto dentro do ZIP (opcional)"
+        required: false
+        type: string
+      scheme:
+        description: "Scheme Xcode a compilar"
+        required: true
+        type: string
+      target:
+        description: "Destino de compilação"
+        required: true
+        type: choice
+        options:
+          - ios-simulator
+          - macos
+
+permissions:
+  contents: read
+
+jobs:
+  apple-build:
+    name: Build Xcode (${{ inputs.target }})
+    runs-on: macos-15
+    timeout-minutes: 120
+    steps:
+      - name: Checkout CompilaTudo
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Download project ZIP from Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          ARCHIVE_NAME: ${{ inputs.archive_name }}
+        run: |
+          set -euo pipefail
+          case "$ARCHIVE_NAME" in
+            ""|*/..*|/*) echo "::error::Nome de arquivo inválido."; exit 1 ;;
+          esac
+          mkdir -p incoming
+          gh release download "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --pattern "$ARCHIVE_NAME" --dir incoming --clobber
+          test -f "incoming/$ARCHIVE_NAME"
+
+      - name: Prepare and detect Xcode project
+        id: prepare
+        env:
+          PROJECT_DIR_INPUT: ${{ inputs.project_dir }}
+        run: |
+          set -euo pipefail
+          args=(--destination .work/project)
+          if [ -n "${PROJECT_DIR_INPUT:-}" ]; then args+=(--project-dir "$PROJECT_DIR_INPUT"); fi
+          python3 scripts/prepare_project.py "${args[@]}"
+          test -n "$GITHUB_OUTPUT"
+
+      - name: Verify detected stack
+        env:
+          STACK: ${{ steps.prepare.outputs.stack }}
+        run: |
+          test "$STACK" = "xcode" || { echo "::error::O ZIP não contém um projeto Xcode (.xcodeproj ou .xcworkspace)."; exit 1; }
+          xcodebuild -version
+
+      - name: Build Apple target
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+          SCHEME: ${{ inputs.scheme }}
+          TARGET: ${{ inputs.target }}
+        run: |
+          set -euo pipefail
+          workspace="$(find "$PROJECT_PATH" -maxdepth 1 -name '*.xcworkspace' -print -quit)"
+          project="$(find "$PROJECT_PATH" -maxdepth 1 -name '*.xcodeproj' -print -quit)"
+          if [ -n "$workspace" ]; then
+            container_args=(-workspace "$workspace")
+          elif [ -n "$project" ]; then
+            container_args=(-project "$project")
+          else
+            echo "::error::Nenhum .xcworkspace ou .xcodeproj encontrado."
+            exit 1
+          fi
+          derived="$PROJECT_PATH/.compilatudo-derived"
+          mkdir -p "$PROJECT_PATH/build"
+          if [ "$TARGET" = "ios-simulator" ]; then
+            xcodebuild "${container_args[@]}" -scheme "$SCHEME" -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$derived" CODE_SIGNING_ALLOWED=NO build
+            app="$(find "$derived/Build/Products" -type d -name '*.app' -print -quit)"
+          elif [ "$TARGET" = "macos" ]; then
+            xcodebuild "${container_args[@]}" -scheme "$SCHEME" -configuration Release -sdk macosx -destination 'generic/platform=macOS' -derivedDataPath "$derived" CODE_SIGNING_ALLOWED=NO build
+            app="$(find "$derived/Build/Products" -type d -name '*.app' -print -quit)"
+          else
+            echo "::error::Destino não suportado."
+            exit 1
+          fi
+          test -n "$app" && test -d "$app"
+          ditto -c -k --sequesterRsrc --keepParent "$app" "$PROJECT_PATH/build/compilatudo-$TARGET.zip"
+
+      - name: Collect and verify artifacts
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+        run: |
+          python3 scripts/collect_artifacts.py --project "$PROJECT_PATH" --stack xcode --output artifacts
+          python3 scripts/verify_artifacts.py --directory artifacts
+
+      - name: Upload Apple build
+        uses: actions/upload-artifact@v4
+        with:
+          name: compilatudo-xcode-${{ inputs.target }}-${{ github.run_number }}
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 14
