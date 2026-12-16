@@ -120,6 +120,10 @@ jobs:
           package/unique_name="org.compilatudo.smoke"
           EOF
       - name: Export Godot Android debug APK
+        env:
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH: ${{ runner.temp }}/debug.keystore
+          GODOT_ANDROID_KEYSTORE_DEBUG_USER: androiddebugkey
+          GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
         run: |
           set -euo pipefail
           godot --headless --editor --path "$RUNNER_TEMP/godot_smoke" --quit
