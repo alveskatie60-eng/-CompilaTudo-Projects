@@ -9,7 +9,7 @@ MAX_FILES = 50000
 MAX_UNCOMPRESSED_BYTES = 6 * 1024**3
 SKIP_DIRS = {".git", ".godot", "node_modules", "vendor", "Library", "Temp",
              ".work", ".venv", "venv", "__pycache__", "build", "dist", "target"}
-MARKERS = ("project.godot", "pubspec.yaml", "package.json", "pyproject.toml",
+MARKERS = ("compilatudo.json", "project.godot", "pubspec.yaml", "package.json", "pyproject.toml",
            "requirements.txt", "CMakeLists.txt", "Cargo.toml", "go.mod", "pom.xml",
            "settings.gradle", "settings.gradle.kts", "gradlew", "build.gradle",
            "build.gradle.kts", "global.json")
