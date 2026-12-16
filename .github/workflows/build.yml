@@ -73,6 +73,12 @@ jobs:
           if [ -n "${PROJECT_DIR_INPUT:-}" ]; then args+=(--project-dir "$PROJECT_DIR_INPUT"); fi
           python3 scripts/prepare_project.py "${args[@]}"
 
+      - name: Xcode requires macOS runner
+        if: ${{ steps.prepare.outputs.stack == 'xcode' }}
+        run: |
+          echo "::error::Projeto Xcode detectado. Use o workflow CompilaTudo Apple Platforms em um runner macOS."
+          exit 1
+
       - name: Run project-defined build
         if: ${{ steps.prepare.outputs.stack == 'custom' }}
         env:
