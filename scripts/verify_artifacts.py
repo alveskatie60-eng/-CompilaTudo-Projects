@@ -54,7 +54,7 @@ def verify(directory: Path) -> dict:
         "artifacts": records,
     }
     (directory / "build-manifest.json").write_text(
-        json.dumps(manifest, ensure_ascii=False, indent=2) + "\\n", encoding="utf-8"
+        json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
     return manifest
 
