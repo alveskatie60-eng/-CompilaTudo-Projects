@@ -16,7 +16,7 @@ class CollectCustomArtifactsTests(unittest.TestCase):
             outside = root / "secret.txt"
             outside.write_text("do not collect", encoding="utf-8")
             (project / "compilatudo.json").write_text(json.dumps({
-                "version": 1, "build": {"command": "true"}, "artifacts": ["**/*"]
+                "version": 1, "build": {"command": "true"}, "artifacts": ["leak.txt"]
             }), encoding="utf-8")
             (project / "leak.txt").symlink_to(outside)
             output = root / "artifacts"
