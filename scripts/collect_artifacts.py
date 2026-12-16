@@ -26,6 +26,7 @@ def main():
         "cmake": ("*",),
         "dotnet": ("*",),
         "node": ("*",),
+        "swift": ("*",),
     }
     roots = {
         "godot": (root / "build",),
@@ -40,6 +41,7 @@ def main():
         "cmake": (root / "build",),
         "dotnet": (root / "bin" / "Release",),
         "node": (root / "dist", root / "build"),
+        "swift": (root / ".build" / "release",),
     }
     found = set()
     if args.stack == "custom":
