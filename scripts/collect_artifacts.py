@@ -54,7 +54,15 @@ def main():
                 rel = Path(pattern) if isinstance(pattern, str) else Path("/")
                 if not isinstance(pattern, str) or rel.is_absolute() or ".." in rel.parts:
                     raise ValueError(f"padrão inseguro: {pattern}")
-                found.update(Path(item) for item in glob.glob(str(root / pattern), recursive=True) if Path(item).is_file())
+                for match in glob.glob(str(root / pattern), recursive=True):
+                    item = Path(match)
+                    if not item.is_file() or item.is_symlink():
+                        continue
+                    try:
+                        item.resolve().relative_to(root)
+                    except ValueError:
+                        continue
+                    found.add(item)
         except (OSError, KeyError, TypeError, ValueError, json.JSONDecodeError) as exc:
             print(f"Manifesto custom inválido: {exc}", file=sys.stderr)
             return 2
@@ -64,7 +72,11 @@ def main():
                 continue
             for pattern in patterns[args.stack]:
                 for item in folder.rglob(pattern):
-                    if not item.is_file():
+                    if not item.is_file() or item.is_symlink():
+                        continue
+                    try:
+                        item.resolve().relative_to(root)
+                    except ValueError:
                         continue
                     if any(part in {".git", "node_modules", ".godot", "incremental"} for part in item.parts):
                         continue
