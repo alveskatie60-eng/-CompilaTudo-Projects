@@ -62,6 +62,13 @@ class PrepareProjectTests(unittest.TestCase):
             self.assertIn("textures/vram_compression/import_etc2_astc=true", content)
             self.assertNotIn("textures/vram_compression/import_etc2_astc=false", content)
 
+    def test_detect_go_module(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "go.mod").write_text("module example.com/compilatudo-smoke\\ngo 1.22\\n", encoding="utf-8")
+            (root / "main.go").write_text("package main\\nfunc main() {}\\n", encoding="utf-8")
+            self.assertEqual(prepare.classify(root), "go")
+
     def test_detect_android_gradle(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
