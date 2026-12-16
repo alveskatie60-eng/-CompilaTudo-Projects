@@ -102,6 +102,8 @@ def locate_project(base: Path) -> Path:
     return roots[0]
 
 def classify(project: Path) -> str:
+    if any(project.glob("*.xcodeproj")) or any(project.glob("*.xcworkspace")):
+        return "xcode"
     if (project / "compilatudo.json").is_file():
         return "custom"
     if (project / "project.godot").is_file():
