@@ -73,6 +73,12 @@ jobs:
           if [ -n "${PROJECT_DIR_INPUT:-}" ]; then args+=(--project-dir "$PROJECT_DIR_INPUT"); fi
           python3 scripts/prepare_project.py "${args[@]}"
 
+      - name: Run project-defined build
+        if: ${{ steps.prepare.outputs.stack == 'custom' }}
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+        run: python3 scripts/build_custom.py --project "$PROJECT_PATH"
+
       - name: Configure Java
         if: ${{ contains(fromJSON('["android_gradle","react_native","flutter","godot","gradle","maven"]'), steps.prepare.outputs.stack) }}
         uses: actions/setup-java@v4
