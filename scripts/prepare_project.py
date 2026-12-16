@@ -10,7 +10,7 @@ MAX_UNCOMPRESSED_BYTES = 6 * 1024**3
 SKIP_DIRS = {".git", ".godot", "node_modules", "vendor", "Library", "Temp",
              ".work", ".venv", "venv", "__pycache__", "build", "dist", "target"}
 MARKERS = ("project.godot", "pubspec.yaml", "package.json", "pyproject.toml",
-           "requirements.txt", "CMakeLists.txt", "Cargo.toml", "pom.xml",
+           "requirements.txt", "CMakeLists.txt", "Cargo.toml", "go.mod", "pom.xml",
            "settings.gradle", "settings.gradle.kts", "gradlew", "build.gradle",
            "build.gradle.kts", "global.json")
 
@@ -136,6 +136,8 @@ def classify(project: Path) -> str:
         return "maven"
     if (project / "pyproject.toml").is_file() or (project / "requirements.txt").is_file():
         return "python"
+    if (project / "go.mod").is_file():
+        return "go"
     if (project / "CMakeLists.txt").is_file():
         return "cmake"
     if (project / "Cargo.toml").is_file():
