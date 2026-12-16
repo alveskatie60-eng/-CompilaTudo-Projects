@@ -45,6 +45,7 @@ Unity é identificado, mas não compilado: exige licença e setup específicos. 
 
 ## Godot
 
+- A preparação ativa `textures/vram_compression/import_etc2_astc=true` em `project.godot`, necessário para exportação Android. A alteração ocorre somente na cópia temporária do runner; o ZIP original não é modificado.
 - Requer Godot 4 e preset Android com o nome exato `Android` no arquivo `export_presets.cfg`.
 - O campo `godot_version` deve corresponder à versão usada no editor do projeto.
 - O workflow usa os templates de exportação fornecidos para a versão configurada.
