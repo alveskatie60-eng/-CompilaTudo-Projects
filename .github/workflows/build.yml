@@ -24,7 +24,7 @@ on:
   push:
     branches: [ main ]
     paths-ignore:
-      - ".github/**"
+      - "ci-smoke/**"
       - "scripts/**"
       - "tests/**"
       - "README.md"
@@ -121,7 +121,16 @@ jobs:
         run: |
           set -euo pipefail
           cd "$PROJECT_PATH"
-          if [ -f package-lock.json ]; then npm ci; elif [ -f yarn.lock ]; then corepack enable && yarn install --immutable; elif [ -f pnpm-lock.yaml ]; then corepack enable && pnpm install --frozen-lockfile; else npm install; fi
+          if [ -f package-lock.json ]; then
+  npm ci
+elif [ -f yarn.lock ]; then
+  corepack enable
+  if [ -f .yarnrc.yml ]; then yarn install --immutable; else yarn install --frozen-lockfile; fi
+elif [ -f pnpm-lock.yaml ]; then
+  corepack enable && pnpm install --frozen-lockfile
+else
+  npm install
+fi
 
       - name: Build Node project
         if: ${{ steps.prepare.outputs.stack == 'node' }}
