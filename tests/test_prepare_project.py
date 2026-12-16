@@ -42,6 +42,26 @@ class PrepareProjectTests(unittest.TestCase):
             with self.assertRaises(prepare.ProjectError):
                 prepare.locate_project(tmp)
 
+
+    def test_godot_android_texture_compression_is_enabled(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            settings = root / "project.godot"
+            settings.write_text('[application]\nconfig/name="Demo"\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n', encoding="utf-8")
+            prepare.ensure_godot_android_texture_compression(root)
+            content = settings.read_text(encoding="utf-8")
+            self.assertIn("textures/vram_compression/import_etc2_astc=true", content)
+
+    def test_existing_disabled_godot_texture_setting_is_overridden(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            settings = root / "project.godot"
+            settings.write_text("[rendering]\ntextures/vram_compression/import_etc2_astc=false\n", encoding="utf-8")
+            prepare.ensure_godot_android_texture_compression(root)
+            content = settings.read_text(encoding="utf-8")
+            self.assertIn("textures/vram_compression/import_etc2_astc=true", content)
+            self.assertNotIn("textures/vram_compression/import_etc2_astc=false", content)
+
     def test_detect_android_gradle(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
