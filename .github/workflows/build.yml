@@ -122,15 +122,15 @@ jobs:
           set -euo pipefail
           cd "$PROJECT_PATH"
           if [ -f package-lock.json ]; then
-  npm ci
-elif [ -f yarn.lock ]; then
-  corepack enable
-  if [ -f .yarnrc.yml ]; then yarn install --immutable; else yarn install --frozen-lockfile; fi
-elif [ -f pnpm-lock.yaml ]; then
-  corepack enable && pnpm install --frozen-lockfile
-else
-  npm install
-fi
+            npm ci
+          elif [ -f yarn.lock ]; then
+            corepack enable
+            if [ -f .yarnrc.yml ]; then yarn install --immutable; else yarn install --frozen-lockfile; fi
+          elif [ -f pnpm-lock.yaml ]; then
+            corepack enable && pnpm install --frozen-lockfile
+          else
+            npm install
+          fi
 
       - name: Build Node project
         if: ${{ steps.prepare.outputs.stack == 'node' }}
