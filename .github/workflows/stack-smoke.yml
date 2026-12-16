@@ -169,6 +169,7 @@ jobs:
           cd "$PROJECT_PATH"
           godot --headless --install-export-templates --quit
           godot --headless --editor --path . --quit
+          mkdir -p build
           godot --headless --verbose --path . --export-debug "Android" build/compilatudo-debug.apk
       - name: Collect and verify artifacts
         env:
