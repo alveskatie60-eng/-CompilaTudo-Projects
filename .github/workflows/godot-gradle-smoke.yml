@@ -29,7 +29,7 @@ jobs:
       - name: Install Android SDK packages
         run: |
           yes | sdkmanager --licenses
-          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
       - uses: chickensoft-games/setup-godot@v2
         with:
           version: 4.4.1
@@ -108,6 +108,14 @@ jobs:
       - name: Prepare project with CompilaTudo intake
         id: prepare
         run: python3 scripts/prepare_project.py --project-dir smoke/godot_gradle
+      - name: Install NDK and CMake for custom Gradle preset
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+        run: |
+          set -euo pipefail
+          if grep -Eq '^[[:space:]]*gradle_build/use_gradle_build=true' "$PROJECT_PATH/export_presets.cfg"; then
+            sdkmanager "ndk;27.2.12479018" "cmake;3.22.1"
+          fi
       - name: Export through Godot custom Gradle template
         env:
           PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
