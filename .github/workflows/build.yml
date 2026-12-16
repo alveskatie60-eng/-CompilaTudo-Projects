@@ -1,0 +1,173 @@
+name: CompilaTudo Multi-Stack
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  detect:
+    runs-on: ubuntu-latest
+    outputs:
+      gradle: ${{ steps.detect.outputs.gradle }}
+      flutter: ${{ steps.detect.outputs.flutter }}
+      godot: ${{ steps.detect.outputs.godot }}
+      node: ${{ steps.detect.outputs.node }}
+      python: ${{ steps.detect.outputs.python }}
+      cmake: ${{ steps.detect.outputs.cmake }}
+      rust: ${{ steps.detect.outputs.rust }}
+      unity: ${{ steps.detect.outputs.unity }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: detect
+        shell: bash
+        run: |
+          set_output() { echo "$1=$2" >> "$GITHUB_OUTPUT"; }
+          [ -f gradlew ] || [ -f settings.gradle ] || [ -f settings.gradle.kts ] || [ -f build.gradle ] || [ -f build.gradle.kts ] && set_output gradle true || set_output gradle false
+          [ -f pubspec.yaml ] && set_output flutter true || set_output flutter false
+          [ -f project.godot ] && set_output godot true || set_output godot false
+          [ -f package.json ] && set_output node true || set_output node false
+          [ -f pyproject.toml ] || [ -f requirements.txt ] && set_output python true || set_output python false
+          [ -f CMakeLists.txt ] && set_output cmake true || set_output cmake false
+          [ -f Cargo.toml ] && set_output rust true || set_output rust false
+          [ -f ProjectSettings/ProjectVersion.txt ] && set_output unity true || set_output unity false
+          echo "Detecção concluída."
+
+  build:
+    needs: detect
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure Java
+        if: needs.detect.outputs.gradle == 'true' || needs.detect.outputs.flutter == 'true' || needs.detect.outputs.godot == 'true'
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Configure Android SDK
+        if: needs.detect.outputs.gradle == 'true' || needs.detect.outputs.flutter == 'true' || needs.detect.outputs.godot == 'true'
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        if: needs.detect.outputs.gradle == 'true' || needs.detect.outputs.flutter == 'true' || needs.detect.outputs.godot == 'true'
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Build Gradle Android project
+        if: needs.detect.outputs.gradle == 'true'
+        uses: gradle/actions/setup-gradle@v4
+      - name: Run Gradle build
+        if: needs.detect.outputs.gradle == 'true'
+        shell: bash
+        run: |
+          if [ -f ./gradlew ]; then
+            chmod +x ./gradlew
+            ./gradlew --no-daemon assembleDebug
+          else
+            gradle --no-daemon assembleDebug
+          fi
+
+      - name: Configure Flutter
+        if: needs.detect.outputs.flutter == 'true'
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Build Flutter APK
+        if: needs.detect.outputs.flutter == 'true'
+        run: |
+          flutter pub get
+          flutter build apk --release
+
+      - name: Configure Godot 4
+        if: needs.detect.outputs.godot == 'true'
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.4.1
+          use-dotnet: false
+          include-templates: true
+      - name: Validate Godot Android export preset
+        if: needs.detect.outputs.godot == 'true'
+        shell: bash
+        run: |
+          godot --headless --path . --editor --quit
+          if ! grep -q 'name="Android"' export_presets.cfg 2>/dev/null; then
+            echo "::error::Crie um preset de exportação Android com o nome exato Android em export_presets.cfg."
+            exit 1
+          fi
+          mkdir -p build
+          godot --headless --path . --export-release "Android" build/game.apk
+
+      - name: Configure Node.js
+        if: needs.detect.outputs.node == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Build Node project
+        if: needs.detect.outputs.node == 'true'
+        shell: bash
+        run: |
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          npm run build --if-present
+
+      - name: Configure Python
+        if: needs.detect.outputs.python == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build Python project
+        if: needs.detect.outputs.python == 'true'
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip build
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          if [ -f pyproject.toml ]; then python -m build; fi
+
+      - name: Build C or C++ project
+        if: needs.detect.outputs.cmake == 'true'
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --config Release --parallel
+
+      - name: Build Rust project
+        if: needs.detect.outputs.rust == 'true'
+        uses: dtolnay/rust-toolchain@stable
+      - name: Compile Rust
+        if: needs.detect.outputs.rust == 'true'
+        run: cargo build --release --locked
+
+      - name: Unity status
+        if: needs.detect.outputs.unity == 'true'
+        run: |
+          echo "::warning::Unity detectado. O build automatizado requer configurar uma licença Unity válida em GitHub Secrets antes de habilitar a compilação."
+
+      - name: Upload build outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compilatudo-build-${{ github.run_number }}
+          path: |
+            **/build/outputs/**/*.apk
+            **/build/outputs/**/*.aab
+            **/build/app/outputs/**/*.apk
+            **/build/app/outputs/**/*.aab
+            build/**/*.apk
+            build/**/*.aab
+            build/**
+            dist/**
+            **/dist/**
+            target/release/**
+            **/target/release/**
+          if-no-files-found: warn
+          retention-days: 14
