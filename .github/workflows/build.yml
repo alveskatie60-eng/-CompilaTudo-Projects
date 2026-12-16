@@ -279,12 +279,12 @@ jobs:
           PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
           PROJECT_STACK: ${{ steps.prepare.outputs.stack }}
         run: |
-          python3 scripts/collect_artifacts.py --project "$PROJECT_PATH" --stack "$PROJECT_STACK" --output .artifacts
+          python3 scripts/collect_artifacts.py --project "$PROJECT_PATH" --stack "$PROJECT_STACK" --output artifacts
 
       - name: Upload compiled artifacts
         uses: actions/upload-artifact@v4
         with:
           name: compilatudo-${{ steps.prepare.outputs.stack }}-${{ github.run_number }}
-          path: .artifacts/
+          path: artifacts/
           if-no-files-found: error
           retention-days: 14
