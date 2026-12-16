@@ -215,7 +215,9 @@ jobs:
             exit 1
           fi
           mkdir -p build
-          godot --headless --editor --path . --install-android-build-template --quit
+          if grep -Eq '^[[:space:]]*gradle_build/use_gradle_build=true' export_presets.cfg; then
+            godot --headless --editor --path . --install-android-build-template --quit
+          fi
           godot --headless --verbose --path . --export-debug "Android" build/compilatudo-debug.apk
 
       - name: Configure Python
