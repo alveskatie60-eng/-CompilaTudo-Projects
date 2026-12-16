@@ -72,6 +72,8 @@ def has_marker(folder: Path) -> bool:
         return True
     if any(folder.glob("*.sln")) or any(folder.glob("*.csproj")):
         return True
+    if any(folder.glob("*.xcodeproj")) or any(folder.glob("*.xcworkspace")):
+        return True
     return False
 
 def locate_project(base: Path) -> Path:
