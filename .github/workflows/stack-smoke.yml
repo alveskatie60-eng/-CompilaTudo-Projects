@@ -126,6 +126,7 @@ jobs:
           GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD: android
         run: |
           set -euo pipefail
+          godot --headless --install-export-templates --quit
           godot --headless --editor --path "$RUNNER_TEMP/godot_smoke" --quit
           godot --headless --verbose --path "$RUNNER_TEMP/godot_smoke" --export-debug "Android" "$RUNNER_TEMP/compilatudo-godot-smoke.apk"
           test -s "$RUNNER_TEMP/compilatudo-godot-smoke.apk"
