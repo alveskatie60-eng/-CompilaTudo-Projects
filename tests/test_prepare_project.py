@@ -69,6 +69,12 @@ class PrepareProjectTests(unittest.TestCase):
             (root / "main.go").write_text("package main\\nfunc main() {}\\n", encoding="utf-8")
             self.assertEqual(prepare.classify(root), "go")
 
+    def test_detect_swift_package(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "Package.swift").write_text("// swift-tools-version: 6.0\n", encoding="utf-8")
+            self.assertEqual(prepare.classify(root), "swift")
+
     def test_detect_custom_manifest(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
