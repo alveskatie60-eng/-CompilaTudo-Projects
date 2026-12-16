@@ -181,6 +181,24 @@ jobs:
           use-dotnet: false
           include-templates: true
 
+      - name: Configure Godot Android SDK and signing
+        if: ${{ steps.prepare.outputs.stack == 'godot' }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$HOME/.config/godot" "$HOME/.android"
+          if [ ! -f "$HOME/.android/debug.keystore" ]; then
+            keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storetype JKS -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000
+          fi
+          godot_mm="$(godot --version | sed -E 's/^([0-9]+\.[0-9]+).*/\1/')"
+          cat > "$HOME/.config/godot/editor_settings-$godot_mm.tres" <<EOF
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/debug_keystore = "$HOME/.android/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+
       - name: Export Godot Android debug APK
         if: ${{ steps.prepare.outputs.stack == 'godot' }}
         env:
