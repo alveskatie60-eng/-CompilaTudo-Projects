@@ -11,7 +11,7 @@ SKIP_DIRS = {".git", ".godot", "node_modules", "vendor", "Library", "Temp",
              ".work", ".venv", "venv", "__pycache__", "build", "dist", "target"}
 MARKERS = ("compilatudo.json", "project.godot", "pubspec.yaml", "package.json", "pyproject.toml",
            "requirements.txt", "CMakeLists.txt", "Cargo.toml", "go.mod", "pom.xml",
-           "settings.gradle", "settings.gradle.kts", "gradlew", "build.gradle",
+           "settings.gradle", "settings.gradle.kts", "gradlew", "build.gradle", "Package.swift",
            "build.gradle.kts", "global.json")
 
 class ProjectError(Exception):
@@ -104,6 +104,8 @@ def classify(project: Path) -> str:
         return "custom"
     if (project / "project.godot").is_file():
         return "godot"
+    if (project / "Package.swift").is_file():
+        return "swift"
     if (project / "pubspec.yaml").is_file():
         if not (project / "android").is_dir():
             raise ProjectError("Flutter detectado, mas a pasta android/ não existe. Gere a plataforma Android antes de compilar.")
