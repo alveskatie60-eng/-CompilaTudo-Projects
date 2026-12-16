@@ -36,11 +36,11 @@ jobs:
           cache: true
       - name: Create a minimal Flutter Android project
         run: |
-          mkdir -p .smoke
-          flutter create --platforms=android --project-name compilatudo_smoke "$GITHUB_WORKSPACE/.smoke/flutter_smoke"
+          mkdir -p smoke
+          flutter create --platforms=android --project-name compilatudo_smoke "$GITHUB_WORKSPACE/smoke/flutter_smoke"
       - name: Prepare project with CompilaTudo intake
         id: prepare
-        run: python3 scripts/prepare_project.py --project-dir .smoke/flutter_smoke
+        run: python3 scripts/prepare_project.py --project-dir smoke/flutter_smoke
       - name: Build Flutter debug APK
         env:
           PROJECT_PATH: \${{ steps.prepare.outputs.project_path }}
@@ -88,7 +88,7 @@ jobs:
       - name: Create minimal Godot Android project and debug signing key
         run: |
           set -euo pipefail
-          mkdir -p .smoke/godot_smoke "$HOME/.config/godot"
+          mkdir -p smoke/godot_smoke "$HOME/.config/godot"
           keytool -genkeypair -v -keystore "$RUNNER_TEMP/debug.keystore" -storepass android -alias androiddebugkey -keypass android -dname "CN=Android Debug,O=Android,C=US" -keyalg RSA -keysize 2048 -validity 10000 -storetype JKS
           godot_mm="$(godot --version | sed -E 's/^([0-9]+\.[0-9]+).*/\1/')"
           cat > "$HOME/.config/godot/editor_settings-$godot_mm.tres" <<EOF
@@ -101,7 +101,7 @@ jobs:
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           EOF
-          cd .smoke/godot_smoke
+          cd smoke/godot_smoke
           cat > project.godot <<'EOF'
           config_version=5
           [application]
@@ -157,7 +157,7 @@ jobs:
           EOF
       - name: Prepare project with CompilaTudo intake
         id: prepare
-        run: python3 scripts/prepare_project.py --project-dir .smoke/godot_smoke
+        run: python3 scripts/prepare_project.py --project-dir smoke/godot_smoke
       - name: Export Godot Android debug APK
         env:
           PROJECT_PATH: \${{ steps.prepare.outputs.project_path }}
@@ -208,12 +208,12 @@ jobs:
           sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
       - name: Create minimal React Native project
         run: |
-          mkdir -p .smoke
-          cd .smoke
+          mkdir -p smoke
+          cd smoke
           npx --yes @react-native-community/cli@15.0.1 init CompilaTudoSmoke --version 0.76.9 --skip-install --pm npm --skip-git-init
       - name: Prepare project with CompilaTudo intake
         id: prepare
-        run: python3 scripts/prepare_project.py --project-dir .smoke/CompilaTudoSmoke
+        run: python3 scripts/prepare_project.py --project-dir smoke/CompilaTudoSmoke
       - name: Install dependencies
         env:
           PROJECT_PATH: \${{ steps.prepare.outputs.project_path }}
