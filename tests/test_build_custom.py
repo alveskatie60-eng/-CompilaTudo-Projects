@@ -40,6 +40,16 @@ class BuildCustomTests(unittest.TestCase):
             with self.assertRaises(builder.BuildConfigError):
                 builder.load_config(root)
 
+    def test_rejects_invalid_environment_variable_name(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "compilatudo.json").write_text(json.dumps({
+                "version": 1, "env": {"BAD-NAME": "x"},
+                "build": {"command": "echo ok"}, "artifacts": ["dist/**"]
+            }), encoding="utf-8")
+            with self.assertRaises(builder.BuildConfigError):
+                builder.load_config(root)
+
     def test_rejects_invalid_shell(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
