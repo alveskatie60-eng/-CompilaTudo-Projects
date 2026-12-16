@@ -69,4 +69,4 @@ Cada execução também valida a estrutura ZIP dos APKs/AABs e inclui `build-man
 
 Se o workflow falhar, abra a execução em **Actions**, selecione o job **Detect and build project** e consulte o primeiro passo com erro. A detecção automática falha quando encontra vários projetos no mesmo ZIP; nesse caso, informe `project_dir` no disparo manual.
 
-A primeira execução de infraestrutura não comprova a compilação de todos os stacks. Cada tecnologia precisa de um projeto real representativo para validação.
+Validação executada em 16/12/2026: um aplicativo Android nativo mínimo foi compilado de ponta a ponta com Gradle, gerou `app-debug.apk`, passou na verificação ZIP/manifesto e teve seu SHA-256 registrado em `build-manifest.json`. Isso valida o caminho Android Gradle da infraestrutura, mas não comprova automaticamente projetos Android de terceiros nem os outros stacks. Flutter, React Native, Godot, Unity e os demais stacks ainda precisam de projetos reais representativos para validação individual.
