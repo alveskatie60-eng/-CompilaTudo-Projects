@@ -69,6 +69,12 @@ class PrepareProjectTests(unittest.TestCase):
             (root / "main.go").write_text("package main\\nfunc main() {}\\n", encoding="utf-8")
             self.assertEqual(prepare.classify(root), "go")
 
+    def test_detect_custom_manifest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "compilatudo.json").write_text('{"version":1,"build":{"command":"echo ok"},"artifacts":["dist/*"]}', encoding="utf-8")
+            self.assertEqual(prepare.classify(root), "custom")
+
     def test_detect_android_gradle(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
