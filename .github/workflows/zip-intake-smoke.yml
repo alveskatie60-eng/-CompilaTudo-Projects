@@ -23,6 +23,7 @@ jobs:
           python-version: "3.12"
       - name: Create a representative ZIP in incoming
         run: |
+          mkdir -p incoming
           python3 - <<'PY'
           import zipfile
           with zipfile.ZipFile("incoming/compilatudo-smoke.zip", "w", zipfile.ZIP_DEFLATED) as archive:
