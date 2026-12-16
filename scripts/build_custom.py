@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Execute a project-defined build on the runner or inside a Docker toolchain."""
 from __future__ import annotations
-import argparse, json, os, subprocess, sys
+import argparse, json, os, re, subprocess, sys
 from pathlib import Path
 
 class BuildConfigError(Exception):
@@ -26,7 +26,7 @@ def load_config(project: Path) -> dict:
         if p.is_absolute() or ".." in p.parts:
             raise BuildConfigError(f"Padrão de artefato inseguro: {pattern}")
     env = config.get("env", {})
-    if not isinstance(env, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in env.items()):
+    if not isinstance(env, dict) or not all(isinstance(k, str) and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", k) and isinstance(v, str) for k, v in env.items()):
         raise BuildConfigError("env precisa ser um objeto com chaves e valores string.")
     container = build.get("container")
     if container is not None:
