@@ -1,0 +1,1 @@
+Ponta a ponta: compilar o pacote Python de teste e publicar wheel/sdist como artifact do workflow.
