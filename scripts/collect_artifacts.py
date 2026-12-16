@@ -7,7 +7,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--project", required=True)
     parser.add_argument("--stack", required=True)
-    parser.add_argument("--output", default=".artifacts")
+    parser.add_argument("--output", default="artifacts")
     args = parser.parse_args()
     root, out = Path(args.project).resolve(), Path(args.output).resolve()
     if out.exists():
