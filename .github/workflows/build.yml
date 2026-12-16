@@ -82,7 +82,9 @@ jobs:
 
       - name: Configure Android SDK
         if: ${{ contains(fromJSON('["android_gradle","react_native","flutter","godot"]'), steps.prepare.outputs.stack) }}
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
 
       - name: Install Android SDK packages
         if: ${{ contains(fromJSON('["android_gradle","react_native","flutter","godot"]'), steps.prepare.outputs.stack) }}
