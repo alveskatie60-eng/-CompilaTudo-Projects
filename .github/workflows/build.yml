@@ -281,6 +281,9 @@ jobs:
         run: |
           python3 scripts/collect_artifacts.py --project "$PROJECT_PATH" --stack "$PROJECT_STACK" --output artifacts
 
+      - name: Verify artifacts and generate checksums
+        run: python3 scripts/verify_artifacts.py --directory artifacts
+
       - name: Upload compiled artifacts
         uses: actions/upload-artifact@v4
         with:
