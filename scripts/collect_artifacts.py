@@ -20,7 +20,7 @@ def main():
         "react_native": ("*.apk", "*.aab"),
         "gradle": ("*.jar", "*.war", "*.zip"),
         "maven": ("*.jar", "*.war", "*.zip"),
-        "python": ("*.whl", "*.tar.gz"),
+        "python": ("*.whl", "*.tar.gz", "*.zip"),
         "rust": ("*",),
         "cmake": ("*",),
         "dotnet": ("*.dll", "*.exe", "*.nupkg"),
