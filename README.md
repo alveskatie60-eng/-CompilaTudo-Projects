@@ -37,6 +37,7 @@ Também é possível compilar um projeto já presente na raiz do repositório ou
 | Python com requirements.txt sem metadados de pacote | ZIP do código-fonte, com dependências declaradas preservadas |
 | C/C++ com CMake | arquivos de `build/` |
 | Rust | binários de `target/release/` |
+| Go (módulo com `main.go` na raiz) | executável em `build/compilatudo` |
 | .NET | DLL/EXE/NuGet package |
 
 Projetos Python sem metadados de empacotamento recebem um ZIP do código-fonte em vez de uma wheel; isso preserva os arquivos e requirements.txt, mas não transforma automaticamente um script em APK ou executável nativo.
@@ -79,7 +80,7 @@ Em 16/12/2026, projetos mínimos de demonstração foram compilados pelo fluxo d
 
 - **Android nativo/Gradle:** APK debug gerado e validado. [Execução](https://github.com/alveskatie60-eng/-CompilaTudo-Projects/actions/runs/49916873438)
 - **Flutter, React Native e Godot 4.4.1:** APKs debug gerados, coletados, validados estruturalmente e enviados como artefatos. [Execução completa](https://github.com/alveskatie60-eng/-CompilaTudo-Projects/actions/runs/49922852205). O modo Godot com template Gradle personalizado também foi aprovado. [Teste Gradle](https://github.com/alveskatie60-eng/-CompilaTudo-Projects/actions/runs/49924020681)
-- **Node.js, Python, C/C++ (CMake), Rust, .NET 8, Maven e Gradle:** build, coleta, manifesto SHA-256 e upload aprovados. [Execução](https://github.com/alveskatie60-eng/-CompilaTudo-Projects/actions/runs/49923195433)
+- **Node.js, Python, C/C++ (CMake), Rust, Go, .NET 8, Maven e Gradle:** build, coleta, manifesto SHA-256 e upload aprovados. [Execução](https://github.com/alveskatie60-eng/-CompilaTudo-Projects/actions/runs/49923195433)
 
 Os APKs dos testes Android ficam disponíveis como artefatos do GitHub Actions por 7 dias. Esses testes usam projetos sintéticos e confirmam a infraestrutura e os caminhos de compilação de referência; não garantem que qualquer projeto de terceiros compile sem ajustes. Dependências, plugins, versões de SDK, configurações e recursos nativos variam por projeto.
 
