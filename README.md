@@ -1,31 +1,66 @@
 # CompilaTudo Projects
 
-Infraestrutura de compilação em nuvem controlada pelo celular.
+Infraestrutura de compilação em nuvem, operada pelo navegador do Android e pelo GitHub Actions.
 
-## Como funciona
-1. Coloque o código-fonte do projeto neste repositório (ou envie-o por um fluxo privado de ingestão que será adicionado depois).
-2. Abra **Actions → CompilaTudo Multi-Stack → Run workflow**.
-3. Aguarde a execução e baixe os artefatos na página da execução.
+## Estado e objetivo
 
-## Detecção inicial
-O workflow identifica projetos por arquivos característicos:
-- Android/Java/Kotlin: `gradlew`, `settings.gradle*` ou `build.gradle*`
-- Flutter: `pubspec.yaml`
-- Godot: `project.godot` (requer preset de exportação Android chamado `Android`)
-- Node/React/React Native: `package.json`
-- Python: `pyproject.toml` ou `requirements.txt`
-- C/C++: `CMakeLists.txt`
-- Rust: `Cargo.toml`
+O workflow reconhece e compila projetos que se enquadrem nas tecnologias suportadas abaixo. Não é um compilador universal para toda linguagem ou engine: cada stack possui requisitos próprios.
 
-## Limitações importantes
-- Unity exige licença e credenciais apropriadas; não coloque licenças ou tokens no código. A integração será configurada separadamente.
-- React Native precisa de configuração Android/Gradle válida para gerar APK.
-- Python, Node, C/C++ e Rust geram artefatos próprios do projeto; não são automaticamente APKs.
-- Godot exige templates de exportação e um preset Android válido.
-- Projetos enviados são código não confiável. Não execute projetos de terceiros sem revisão.
+## Como enviar um projeto ZIP pelo celular
+
+**Proteja primeiro o código-fonte.** Este repositório está público até a conclusão da configuração. Enquanto estiver público, qualquer pessoa poderá ver arquivos, ZIPs, releases e o histórico. Não envie projetos privados, chaves, senhas, certificados ou keystores até alterar a visibilidade do repositório para **Private**.
+
+Depois de tornar o repositório privado:
+
+1. Abra a página do repositório no navegador do Android.
+2. Entre em **Releases** e escolha **Create a new release**.
+3. Crie uma tag, por exemplo `upload-entrevidas-01`.
+4. Em **Attach binaries**, selecione o ZIP do projeto no armazenamento do celular. Use um único ZIP por release e publique o release.
+5. Abra **Actions** → **CompilaTudo Multi-Stack** → **Run workflow**.
+6. Informe a tag criada em `release_tag` e o nome exato do arquivo em `archive_name` (por exemplo `ENTREVIDAS.zip`). Se o projeto estiver dentro de uma subpasta do ZIP, informe-a em `project_dir`.
+7. Ao terminar, abra a execução e baixe o artefato na seção **Artifacts**.
+
+Também é possível compilar um projeto já presente na raiz do repositório ou deixar um único ZIP em `incoming/` e enviar o commit. Não use esse método enquanto o repositório estiver público para código proprietário.
+
+## Tecnologias configuradas
+
+| Tecnologia | Saída esperada |
+|---|---|
+| Android nativo (Gradle, Java/Kotlin) | APK de depuração |
+| React Native com pasta Android | APK de depuração |
+| Flutter com plataforma Android | APK de depuração |
+| Godot 4 com preset Android | APK de depuração |
+| Gradle genérico | JAR/WAR/ZIP |
+| Maven | JAR/WAR |
+| Node.js | arquivos de `dist/` ou `build/` |
+| Python com pacote configurado | wheel e/ou source archive |
+| C/C++ com CMake | arquivos de `build/` |
+| Rust | binários de `target/release/` |
+| .NET | DLL/EXE/NuGet package |
+
+Unity é identificado, mas não compilado: exige licença e setup específicos. Unreal Engine, Xcode/iOS, projetos sem pipeline de build e stacks não listadas ainda precisam de workflows próprios.
+
+## Godot
+
+- Requer Godot 4 e preset Android com o nome exato `Android` no arquivo `export_presets.cfg`.
+- O campo `godot_version` deve corresponder à versão usada no editor do projeto.
+- O workflow usa os templates de exportação fornecidos para a versão configurada.
+- Projetos Godot C#/.NET não estão habilitados nesta configuração.
+
+## Assinatura e publicação
+
+Os APKs gerados por Android nativo, Flutter, React Native e Godot são builds de depuração. Para publicar na Google Play ou distribuir uma versão assinada, será necessário configurar um keystore e credenciais como GitHub Actions Secrets, sem colocar esses arquivos no repositório. AAB de produção não está habilitado por padrão.
 
 ## Segurança
-Este repositório está **público neste momento**, conforme solicitado. Não envie aqui código proprietário, chaves, senhas, keystores, certificados ou dados pessoais. Quando a configuração terminar, altere a visibilidade para **Private** e revise os segredos do GitHub.
 
-## Custos e limites
-GitHub Actions usa minutos e armazenamento conforme o plano e a visibilidade do repositório. Builds grandes podem exceder os limites gratuitos.
+- ZIPs são extraídos com validação contra caminhos fora da pasta, links simbólicos, arquivos duplicados e limites de tamanho.
+- Cada execução usa runner GitHub-hosted efêmero e o token do workflow tem apenas `contents: read`.
+- Código-fonte pode executar scripts durante a compilação. Execute apenas projetos que você controla ou revisou.
+- Não há segredos de assinatura configurados nesta infraestrutura.
+- Artefatos ficam disponíveis por 14 dias após a execução.
+
+## Diagnóstico
+
+Se o workflow falhar, abra a execução em **Actions**, selecione o job **Detect and build project** e consulte o primeiro passo com erro. A detecção automática falha quando encontra vários projetos no mesmo ZIP; nesse caso, informe `project_dir` no disparo manual.
+
+A primeira execução de infraestrutura não comprova a compilação de todos os stacks. Cada tecnologia precisa de um projeto real representativo para validação.
