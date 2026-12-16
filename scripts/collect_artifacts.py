@@ -31,7 +31,7 @@ def main():
         "flutter": (root / "build" / "app" / "outputs",),
         "android_gradle": tuple(root.glob("**/build/outputs")),
         "react_native": tuple(root.glob("**/build/outputs")),
-        "gradle": (root / "build", root / "app" / "build" / "libs"),
+        "gradle": (root / "build", root / "app" / "build" / "libs", *root.glob("**/build/libs")),
         "maven": (root / "target",),
         "python": (root / "dist",),
         "rust": (root / "target" / "release",),
