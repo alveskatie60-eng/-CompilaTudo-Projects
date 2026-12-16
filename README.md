@@ -80,11 +80,11 @@ Sem build.container, o comando roda no runner Ubuntu 24.04. Com contêiner, o pr
 
 O adaptador customizado executa comandos arbitrários do projeto. Use somente ZIPs confiáveis. Não inclua segredos no manifesto, no ZIP ou no repositório. Os nomes de variáveis de ambiente são validados e o coletor rejeita symlinks e caminhos de artefatos que escapem da pasta do projeto.
 
-## Plataformas e limitações
+## Apple platforms (Xcode)\n\nO workflow CompilaTudo Apple Platforms roda em macOS 15. Envie o ZIP como asset de um GitHub Release e execute Actions → CompilaTudo Apple Platforms → Run workflow. Informe a tag, o nome do ZIP, o scheme e escolha iOS Simulator ou macOS. O resultado é um ZIP contendo o .app sem assinatura. iOS Simulator não é instalável em iPhone físico; distribuição em dispositivo/loja exige assinatura, provisioning profile e credenciais Apple.\n\n## Plataformas e limitações
 
 - O runner principal é Ubuntu 24.04. Toolchains Linux podem ser adicionadas por imagens Docker.
 - Swift Package Manager foi testado em Linux; isso não equivale a compilar apps iOS.
-- Xcode/iOS e builds macOS exigem runner macOS e configurações próprias; não estão habilitados no fluxo principal.
+- Xcode/iOS Simulator e macOS têm um workflow separado em runner macOS. Ele gera um ZIP do .app sem assinatura; não gera IPA de distribuição. A execução exige um Release ZIP e o scheme Xcode correto. Ainda não foi validada com um projeto Apple real.
 - Unity é identificado, mas exige licença e configuração específicas; o adaptador nativo Unity ainda não está habilitado.
 - Unreal Engine, drivers/hardware especiais e builds que exigem host Windows/macOS precisam de pipelines dedicados.
 - Android gera APKs de depuração. Assinatura de produção, keystore e AAB de publicação não estão configurados por padrão.
