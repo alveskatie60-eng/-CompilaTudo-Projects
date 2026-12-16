@@ -33,10 +33,10 @@ jobs:
           mkdir -p incoming
           python3 - <<'PY'
           import json, os, zipfile
-          build = {"command": "printf custom-ok > result.txt"}
+          build = {"command": "mkdir -p dist/nested && printf custom-ok > dist/nested/result.txt"}
           if os.environ["BUILD_MODE"] == "docker":
               build["container"] = {"image": "ubuntu:24.04", "shell": "bash"}
-          manifest = {"version": 1, "name": "CompilaTudo custom smoke", "env": {"SMOKE_VALUE": "custom-ok"}, "build": build, "artifacts": ["result.txt"]}
+          manifest = {"version": 1, "name": "CompilaTudo custom smoke", "env": {"SMOKE_VALUE": "custom-ok"}, "build": build, "artifacts": ["dist/**"]}
           with zipfile.ZipFile("incoming/custom-smoke.zip", "w", zipfile.ZIP_DEFLATED) as archive:
               archive.writestr("Sample/compilatudo.json", json.dumps(manifest))
           PY
@@ -63,7 +63,7 @@ jobs:
           PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
         run: |
           python3 scripts/collect_artifacts.py --project "$PROJECT_PATH" --stack custom --output artifacts
-          test "$(cat artifacts/result.txt)" = "custom-ok"
+          test "$(cat artifacts/dist/nested/result.txt)" = "custom-ok"
           python3 scripts/verify_artifacts.py --directory artifacts
       - uses: actions/upload-artifact@v4
         with:
