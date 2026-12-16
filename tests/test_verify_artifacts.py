@@ -1,0 +1,46 @@
+import importlib.util
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+
+MODULE = Path(__file__).parents[1] / "scripts" / "verify_artifacts.py"
+spec = importlib.util.spec_from_file_location("verify_artifacts", MODULE)
+verify_module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(verify_module)
+
+class VerifyArtifactsTests(unittest.TestCase):
+    def test_valid_apk_writes_sha256_manifest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            apk = root / "app-debug.apk"
+            with zipfile.ZipFile(apk, "w") as archive:
+                archive.writestr("AndroidManifest.xml", "binary-manifest-placeholder")
+                archive.writestr("classes.dex", "dex-placeholder")
+            manifest = verify_module.verify(root)
+            self.assertEqual(manifest["artifact_count"], 1)
+            self.assertEqual(len(manifest["artifacts"][0]["sha256"]), 64)
+            self.assertTrue((root / "build-manifest.json").is_file())
+
+    def test_reject_invalid_apk(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "broken.apk").write_bytes(b"not a zip")
+            with self.assertRaises(verify_module.ArtifactError):
+                verify_module.verify(root)
+
+    def test_reject_zip_without_android_manifest(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            with zipfile.ZipFile(root / "not-an-apk.apk", "w") as archive:
+                archive.writestr("readme.txt", "not android")
+            with self.assertRaises(verify_module.ArtifactError):
+                verify_module.verify(root)
+
+    def test_reject_empty_artifact_directory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(verify_module.ArtifactError):
+                verify_module.verify(Path(tmp))
+
+if __name__ == "__main__":
+    unittest.main()
