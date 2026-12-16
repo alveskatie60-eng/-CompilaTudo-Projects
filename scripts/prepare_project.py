@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Safely unpack a project archive and identify one supported project root."""
 from __future__ import annotations
-import argparse, json, os, shutil, stat, sys, zipfile
+import argparse, json, os, re, shutil, stat, sys, zipfile
 from pathlib import Path, PurePosixPath
 
 MAX_ARCHIVE_BYTES = 2 * 1024**3
@@ -146,6 +146,30 @@ def classify(project: Path) -> str:
         return "unity"
     raise ProjectError("A tecnologia do projeto não está na lista de compiladores configurados.")
 
+def ensure_godot_android_texture_compression(project: Path) -> None:
+    """Enable the ETC2/ASTC texture import required for Android exports."""
+    settings = project / "project.godot"
+    content = settings.read_text(encoding="utf-8")
+    key = "textures/vram_compression/import_etc2_astc"
+    lines = content.splitlines()
+    in_rendering = False
+    found = False
+    for index, line in enumerate(lines):
+        section = line.strip()
+        if section.startswith("[") and section.endswith("]"):
+            in_rendering = section == "[rendering]"
+            continue
+        if in_rendering and re.match(r"^\s*" + re.escape(key) + r"\s*=", line):
+            lines[index] = key + "=true"
+            found = True
+            break
+    if not found:
+        if "[rendering]" in lines:
+            lines.insert(lines.index("[rendering]") + 1, key + "=true")
+        else:
+            lines.extend(["", "[rendering]", key + "=true"])
+    settings.write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
+
 def write_output(key: str, value: str) -> None:
     output = os.environ.get("GITHUB_OUTPUT")
     if output:
@@ -189,6 +213,8 @@ def main() -> int:
         else:
             project = locate_project(base)
         stack = classify(project)
+        if stack == "godot":
+            ensure_godot_android_texture_compression(project)
         try:
             relative = project.relative_to(repo_root)
             project_path = relative.as_posix() or "."
