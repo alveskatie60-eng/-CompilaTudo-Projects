@@ -271,6 +271,22 @@ jobs:
           cd "$PROJECT_PATH"
           cargo build --release
 
+      - name: Configure Go
+        if: ${{ steps.prepare.outputs.stack == 'go' }}
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: ${{ steps.prepare.outputs.project_path }}/go.mod
+
+      - name: Build Go application
+        if: ${{ steps.prepare.outputs.stack == 'go' }}
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+        run: |
+          set -euo pipefail
+          cd "$PROJECT_PATH"
+          mkdir -p build
+          go build -trimpath -o build/compilatudo .
+
       - name: Build generic Gradle project
         if: ${{ steps.prepare.outputs.stack == 'gradle' }}
         env:
