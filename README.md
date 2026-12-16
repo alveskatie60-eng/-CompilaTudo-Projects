@@ -55,6 +55,8 @@ Projetos Android e Gradle precisam incluir o Gradle Wrapper (`gradlew`, `gradlew
 
 Os APKs gerados por Android nativo, Flutter, React Native e Godot são builds de depuração. Para publicar na Google Play ou distribuir uma versão assinada, será necessário configurar um keystore e credenciais como GitHub Actions Secrets, sem colocar esses arquivos no repositório. AAB de produção não está habilitado por padrão.
 
+Cada execução também valida a estrutura ZIP dos APKs/AABs e inclui `build-manifest.json` com tamanho e SHA-256 de cada artefato. A validação estrutural detecta arquivos truncados ou sem manifesto Android, mas não substitui instalação e teste funcional do aplicativo em um dispositivo.
+
 ## Segurança
 
 - ZIPs são extraídos com validação contra caminhos fora da pasta, links simbólicos, arquivos duplicados e limites de tamanho.
