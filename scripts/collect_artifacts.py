@@ -23,8 +23,8 @@ def main():
         "python": ("*.whl", "*.tar.gz", "*.zip"),
         "rust": ("*",),
         "cmake": ("*",),
-        "dotnet": ("*.dll", "*.exe", "*.nupkg"),
-        "node": ("*.js", "*.mjs", "*.cjs", "*.html", "*.css", "*.wasm", "*.map"),
+        "dotnet": ("*",),
+        "node": ("*",),
     }
     roots = {
         "godot": (root / "build",),
