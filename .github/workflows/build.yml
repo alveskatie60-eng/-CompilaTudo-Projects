@@ -21,6 +21,16 @@ on:
         required: true
         default: "4.4.1"
         type: string
+      android_output:
+        description: "Saída Android para projetos Gradle, React Native e Flutter"
+        required: true
+        default: "debug"
+        type: choice
+        options:
+          - debug
+          - release-apk
+          - release-aab
+          - release-apk-and-aab
   push:
     branches: [ main ]
     paths-ignore:
@@ -131,6 +141,7 @@ jobs:
         if: ${{ steps.prepare.outputs.stack == 'android_gradle' }}
         env:
           PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+          ANDROID_OUTPUT: ${{ inputs.android_output || 'debug' }}
         run: |
           set -euo pipefail
           cd "$PROJECT_PATH"
@@ -139,7 +150,14 @@ jobs:
             exit 1
           fi
           chmod +x ./gradlew
-          ./gradlew --no-daemon --stacktrace assembleDebug
+          case "$ANDROID_OUTPUT" in
+            debug) tasks=(assembleDebug) ;;
+            release-apk) tasks=(assembleRelease) ;;
+            release-aab) tasks=(bundleRelease) ;;
+            release-apk-and-aab) tasks=(assembleRelease bundleRelease) ;;
+            *) echo "::error::Saída Android inválida."; exit 1 ;;
+          esac
+          ./gradlew --no-daemon --stacktrace "${tasks[@]}"
 
       - name: Configure Node.js
         if: ${{ contains(fromJSON('["node","react_native"]'), steps.prepare.outputs.stack) }}
@@ -173,10 +191,11 @@ jobs:
           cd "$PROJECT_PATH"
           npm run build --if-present
 
-      - name: Build React Native Android APK
+      - name: Build React Native Android
         if: ${{ steps.prepare.outputs.stack == 'react_native' }}
         env:
           PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+          ANDROID_OUTPUT: ${{ inputs.android_output || 'debug' }}
         run: |
           set -euo pipefail
           cd "$PROJECT_PATH/android"
@@ -185,7 +204,14 @@ jobs:
             exit 1
           fi
           chmod +x ./gradlew
-          ./gradlew --no-daemon --stacktrace assembleDebug
+          case "$ANDROID_OUTPUT" in
+            debug) tasks=(assembleDebug) ;;
+            release-apk) tasks=(assembleRelease) ;;
+            release-aab) tasks=(bundleRelease) ;;
+            release-apk-and-aab) tasks=(assembleRelease bundleRelease) ;;
+            *) echo "::error::Saída Android inválida."; exit 1 ;;
+          esac
+          ./gradlew --no-daemon --stacktrace "${tasks[@]}"
 
       - name: Configure Flutter
         if: ${{ steps.prepare.outputs.stack == 'flutter' }}
@@ -194,15 +220,25 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Build Flutter debug APK
+      - name: Build Flutter Android
         if: ${{ steps.prepare.outputs.stack == 'flutter' }}
         env:
           PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+          ANDROID_OUTPUT: ${{ inputs.android_output || 'debug' }}
         run: |
           set -euo pipefail
           cd "$PROJECT_PATH"
           flutter pub get
-          flutter build apk --debug
+          case "$ANDROID_OUTPUT" in
+            debug) flutter build apk --debug ;;
+            release-apk) flutter build apk --release ;;
+            release-aab) flutter build appbundle --release ;;
+            release-apk-and-aab)
+              flutter build apk --release
+              flutter build appbundle --release
+              ;;
+            *) echo "::error::Saída Android inválida."; exit 1 ;;
+          esac
 
       - name: Configure Godot 4
         if: ${{ steps.prepare.outputs.stack == 'godot' }}
