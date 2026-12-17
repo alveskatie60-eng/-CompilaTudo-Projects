@@ -1,0 +1,105 @@
+name: CompilaTudo Apple toolchain smoke tests
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - ".github/workflows/apple-smoke.yml"
+      - "scripts/prepare_project.py"
+      - "scripts/collect_artifacts.py"
+      - "scripts/verify_artifacts.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  xcode:
+    name: Xcode macOS and iOS Simulator build validation
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Create minimal macOS and iOS app projects
+        run: |
+          set -euo pipefail
+          mkdir -p smoke/apple/macos smoke/apple/ios
+          cat > smoke/apple/project.yml <<'EOF'
+name: CompilaTudoAppleSmoke
+options:
+  bundleIdPrefix: org.compilatudo
+targets:
+  CompilaTudoMac:
+    type: application
+    platform: macOS
+    sources:
+      - path: macos
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.compilatudo.smokemac
+        MACOSX_DEPLOYMENT_TARGET: "13.0"
+  CompilaTudoIOS:
+    type: application
+    platform: iOS
+    sources:
+      - path: ios
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.compilatudo.smokeios
+        IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+EOF
+          cat > smoke/apple/macos/Main.swift <<'EOF'
+          import SwiftUI
+          @main struct SmokeMacApp: App {
+              var body: some Scene { WindowGroup { Text("CompilaTudo macOS smoke") } }
+          }
+          EOF
+          cat > smoke/apple/ios/Main.swift <<'EOF'
+          import SwiftUI
+          @main struct SmokeIOSApp: App {
+              var body: some Scene { WindowGroup { Text("CompilaTudo iOS Simulator smoke") } }
+          }
+          EOF
+          cd smoke/apple
+          xcodegen generate
+      - name: Prepare Xcode project with CompilaTudo intake
+        id: prepare
+        run: python3 scripts/prepare_project.py --project-dir smoke/apple
+      - name: Build macOS app
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+        run: |
+          set -euo pipefail
+          xcodebuild -project "$PROJECT_PATH/CompilaTudoAppleSmoke.xcodeproj" -scheme CompilaTudoMac -configuration Release -sdk macosx -destination 'generic/platform=macOS' -derivedDataPath "$PROJECT_PATH/.derived-mac" CODE_SIGNING_ALLOWED=NO build
+          app="$(find "$PROJECT_PATH/.derived-mac/Build/Products" -type d -name '*.app' -print -quit)"
+          test -n "$app"
+          mkdir -p "$PROJECT_PATH/build"
+          ditto -c -k --sequesterRsrc --keepParent "$app" "$PROJECT_PATH/build/compilatudo-macos.zip"
+      - name: Build iOS Simulator app
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+        run: |
+          set -euo pipefail
+          xcodebuild -project "$PROJECT_PATH/CompilaTudoAppleSmoke.xcodeproj" -scheme CompilaTudoIOS -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$PROJECT_PATH/.derived-ios" CODE_SIGNING_ALLOWED=NO build
+          app="$(find "$PROJECT_PATH/.derived-ios/Build/Products" -type d -name '*.app' -print -quit)"
+          test -n "$app"
+          mkdir -p "$PROJECT_PATH/build"
+          ditto -c -k --sequesterRsrc --keepParent "$app" "$PROJECT_PATH/build/compilatudo-ios-simulator.zip"
+      - name: Collect and verify Apple artifacts
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+        run: |
+          python3 scripts/collect_artifacts.py --project "$PROJECT_PATH" --stack xcode --output artifacts
+          python3 scripts/verify_artifacts.py --directory artifacts
+      - name: Upload Apple smoke artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-xcode-apple
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 7
