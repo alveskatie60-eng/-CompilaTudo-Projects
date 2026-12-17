@@ -16,7 +16,8 @@ O CompilaTudo combina adaptadores nativos para stacks comuns com um adaptador un
 4. Abra Actions → CompilaTudo Multi-Stack → Run workflow.
 5. Informe a tag do Release em release_tag e o nome exato do ZIP em archive_name.
 6. Se o projeto estiver dentro de uma subpasta do ZIP, informe project_dir.
-7. Ao terminar, abra a execução e baixe o arquivo em Artifacts.
+7. Escolha android_output: debug, release-apk, release-aab ou release-apk-and-aab (Gradle Android, React Native e Flutter).
+8. Ao terminar, abra a execução e baixe o arquivo em Artifacts.
 
 Também existe a entrada por um único ZIP na pasta incoming/ e por projeto já presente no repositório. Não use essas opções para código privado enquanto o repositório estiver público.
 
@@ -24,9 +25,9 @@ Também existe a entrada por um único ZIP na pasta incoming/ e por projeto já 
 
 | Tecnologia | Saída configurada |
 |---|---|
-| Android nativo (Gradle, Java/Kotlin) | APK debug |
-| Flutter Android | APK debug |
-| React Native Android | APK debug |
+| Android nativo (Gradle, Java/Kotlin) | APK debug; APK/AAB release |
+| Flutter Android | APK debug; APK/AAB release |
+| React Native Android | APK debug; APK/AAB release |
 | Godot 4 Android | APK debug |
 | Gradle genérico | JAR/WAR/ZIP |
 | Maven | JAR/WAR/ZIP |
@@ -80,7 +81,11 @@ Sem build.container, o comando roda no runner Ubuntu 24.04. Com contêiner, o pr
 
 O adaptador customizado executa comandos arbitrários do projeto. Use somente ZIPs confiáveis. Não inclua segredos no manifesto, no ZIP ou no repositório. Os nomes de variáveis de ambiente são validados e o coletor rejeita symlinks e caminhos de artefatos que escapem da pasta do projeto.
 
-## Apple platforms (Xcode)\n\nO workflow CompilaTudo Apple Platforms roda em macOS 15. Envie o ZIP como asset de um GitHub Release e execute Actions → CompilaTudo Apple Platforms → Run workflow. Informe a tag, o nome do ZIP, o scheme e escolha iOS Simulator ou macOS. O resultado é um ZIP contendo o .app sem assinatura. iOS Simulator não é instalável em iPhone físico; distribuição em dispositivo/loja exige assinatura, provisioning profile e credenciais Apple.\n\n## Plataformas e limitações
+## Apple platforms (Xcode)
+
+O workflow CompilaTudo Apple Platforms roda em macOS 15. Envie o ZIP como asset de um GitHub Release e execute Actions → CompilaTudo Apple Platforms → Run workflow. Informe a tag, o nome do ZIP, o scheme e escolha iOS Simulator ou macOS. O resultado é um ZIP contendo o .app sem assinatura. iOS Simulator não é instalável em iPhone físico; distribuição em dispositivo/loja exige assinatura, provisioning profile e credenciais Apple.
+
+## Plataformas e limitações
 
 - O runner principal é Ubuntu 24.04. Toolchains Linux podem ser adicionadas por imagens Docker.
 - Swift Package Manager foi testado em Linux; isso não equivale a compilar apps iOS.
