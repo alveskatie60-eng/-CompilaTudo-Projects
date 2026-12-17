@@ -87,7 +87,8 @@ O adaptador customizado executa comandos arbitrários do projeto. Use somente ZI
 - Xcode/iOS Simulator e macOS têm um workflow separado em runner macOS. Ele gera um ZIP do .app sem assinatura; não gera IPA de distribuição. A execução exige um Release ZIP e o scheme Xcode correto. Ainda não foi validada com um projeto Apple real.
 - Unity é identificado, mas exige licença e configuração específicas; o adaptador nativo Unity ainda não está habilitado.
 - Unreal Engine, drivers/hardware especiais e builds nativos que exigem host Windows precisam de pipelines dedicados; Windows runner ainda não está habilitado.
-- Android gera APKs de depuração. Assinatura de produção, keystore e AAB de publicação não estão configurados por padrão.
+- Android Gradle, React Native e Flutter permitem escolher APK debug, APK release, AAB release ou ambos. Os modos release usam a configuração de assinatura do próprio projeto; o CompilaTudo não injeta nem cria uma chave de publicação. Configure sua keystore de forma segura no projeto/Secrets antes de distribuir. Sem assinatura de publicação válida, o artefato release não deve ser enviado à Play Store. Godot permanece em APK debug nesta versão.
+- A infraestrutura não cria nem armazena keystores, senhas, certificados ou perfis Apple. Esses segredos precisam ser configurados pelo proprietário no GitHub e consumidos por um fluxo de assinatura dedicado. Nunca os coloque no ZIP, no manifesto ou no código.
 
 ## Integridade e segurança
 
@@ -107,8 +108,8 @@ Projetos sintéticos foram usados para testar os caminhos de build. Os resultado
 - Godot com template Gradle personalizado: [teste Gradle Android](https://github.com/alveskatie60-eng/-CompilaTudo-Projects/actions/runs/49936959793).
 - Node.js, Python, CMake, Rust, Go, .NET, Maven e Gradle: [teste de oito stacks](https://github.com/alveskatie60-eng/-CompilaTudo-Projects/actions/runs/49936952754).
 - Adaptador customizado em runner Ubuntu e Docker, incluindo build, coleta recursiva, verificação e upload: [teste host/Docker](https://github.com/alveskatie60-eng/-CompilaTudo-Projects/actions/runs/49937096888).
-- Testes automatizados de detecção, manifesto, coleta, integridade e segurança: [testes de infraestrutura](https://github.com/alveskatie60-eng/-CompilaTudo-Projects/actions/runs/49937097112).
-- Swift Package Manager: [teste de compilação Linux](https://github.com/alveskatie60-eng/-CompilaTudo-Projects/actions/runs/49936248306).
+- Testes automatizados de detecção, manifesto, coleta, integridade e segurança: [testes de infraestrutura](https://github.com/alveskatie60-eng/-CompilaTudo-Projects/actions/runs/49937281878).
+- Swift Package Manager: [teste de compilação Linux](https://github.com/alveskatie60-eng/-CompilaTudo-Projects/actions/runs/49936819616).
 
 O fluxo de ZIP por incoming/ também foi testado ponta a ponta: [teste de recebimento ZIP](https://github.com/alveskatie60-eng/-CompilaTudo-Projects/actions/runs/49923847667). O download de ZIP anexado a um Release está configurado, mas ainda depende de um Release real com asset para validação ponta a ponta.
 
