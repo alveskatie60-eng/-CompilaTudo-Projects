@@ -30,29 +30,29 @@ jobs:
           set -euo pipefail
           mkdir -p smoke/apple/macos smoke/apple/ios
           cat > smoke/apple/project.yml <<'EOF'
-name: CompilaTudoAppleSmoke
-options:
-  bundleIdPrefix: org.compilatudo
-targets:
-  CompilaTudoMac:
-    type: application
-    platform: macOS
-    sources:
-      - path: macos
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: org.compilatudo.smokemac
-        MACOSX_DEPLOYMENT_TARGET: "13.0"
-  CompilaTudoIOS:
-    type: application
-    platform: iOS
-    sources:
-      - path: ios
-    settings:
-      base:
-        PRODUCT_BUNDLE_IDENTIFIER: org.compilatudo.smokeios
-        IPHONEOS_DEPLOYMENT_TARGET: "16.0"
-EOF
+          name: CompilaTudoAppleSmoke
+          options:
+            bundleIdPrefix: org.compilatudo
+          targets:
+            CompilaTudoMac:
+              type: application
+              platform: macOS
+              sources:
+                - path: macos
+              settings:
+                base:
+                  PRODUCT_BUNDLE_IDENTIFIER: org.compilatudo.smokemac
+                  MACOSX_DEPLOYMENT_TARGET: "13.0"
+            CompilaTudoIOS:
+              type: application
+              platform: iOS
+              sources:
+                - path: ios
+              settings:
+                base:
+                  PRODUCT_BUNDLE_IDENTIFIER: org.compilatudo.smokeios
+                  IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+          EOF
           cat > smoke/apple/macos/Main.swift <<'EOF'
           import SwiftUI
           @main struct SmokeMacApp: App {
