@@ -134,7 +134,7 @@ jobs:
           fi
 
       - name: Prepare optional Android release signing
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.android_output != 'debug' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.android_output != 'debug' && contains(fromJSON('["android_gradle","react_native","flutter"]'), steps.prepare.outputs.stack) }}
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -146,12 +146,10 @@ jobs:
             echo "::notice::Nenhuma keystore de publicação foi configurada; a saída Release dependerá da configuração de assinatura do próprio projeto."
             exit 0
           fi
-          for key in ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
-            if [ -z "${!key:-}" ]; then
-              echo "::error::Secrets incompletos: configure ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS e ANDROID_KEY_PASSWORD."
-              exit 1
-            fi
-          done
+          if [ -z "${ANDROID_KEYSTORE_PASSWORD:-}" ] || [ -z "${ANDROID_KEY_ALIAS:-}" ] || [ -z "${ANDROID_KEY_PASSWORD:-}" ]; then
+            echo "::error::Secrets incompletos: configure ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS e ANDROID_KEY_PASSWORD."
+            exit 1
+          fi
           keystore="$RUNNER_TEMP/compilatudo-upload.jks"
           printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
           chmod 600 "$keystore"
