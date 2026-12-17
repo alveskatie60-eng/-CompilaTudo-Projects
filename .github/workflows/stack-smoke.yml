@@ -82,13 +82,14 @@ jobs:
       - name: Prepare project with CompilaTudo intake
         id: prepare
         run: python3 scripts/prepare_project.py --project-dir smoke/android_gradle
-      - name: Build native Android APK
+      - name: Build Android debug APK, release APK and release AAB
         env:
           PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
         run: |
+          set -euo pipefail
           cd "$PROJECT_PATH"
           chmod +x ./gradlew
-          ./gradlew --no-daemon --stacktrace assembleDebug
+          ./gradlew --no-daemon --stacktrace assembleDebug assembleRelease bundleRelease
       - name: Collect and verify artifacts
         env:
           PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
@@ -139,6 +140,8 @@ jobs:
           cd "$PROJECT_PATH"
           flutter pub get
           flutter build apk --debug
+          flutter build apk --release
+          flutter build appbundle --release
       - name: Collect and verify artifacts
         env:
           PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
@@ -317,7 +320,7 @@ jobs:
         run: |
           cd "$PROJECT_PATH/android"
           chmod +x ./gradlew
-          ./gradlew --no-daemon --stacktrace assembleDebug
+          ./gradlew --no-daemon --stacktrace assembleDebug assembleRelease bundleRelease
       - name: Collect and verify artifacts
         env:
           PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
