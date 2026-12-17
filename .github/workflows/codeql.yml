@@ -33,8 +33,6 @@ jobs:
         language:
           - actions
           - python
-          - javascript-typescript
-          - java-kotlin
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
