@@ -93,6 +93,29 @@ O workflow CompilaTudo Apple Platforms roda em macOS 15. Envie o ZIP como asset 
 - Unity é identificado, mas exige licença e configuração específicas; o adaptador nativo Unity ainda não está habilitado.
 - Unreal Engine, drivers/hardware especiais e builds nativos que exigem host Windows precisam de pipelines dedicados; Windows runner ainda não está habilitado.
 - Android Gradle, React Native e Flutter permitem escolher APK debug, APK release, AAB release ou ambos. Para fornecer uma keystore com segurança, cadastre no GitHub Actions os secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` e `ANDROID_KEY_PASSWORD`. O workflow valida a keystore e disponibiliza os caminhos/valores como variáveis de ambiente para o Gradle. O projeto ainda precisa configurar seu bloco `signingConfigs.release` para ler `ANDROID_KEYSTORE_PATH`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` e `ANDROID_KEY_PASSWORD`. Sem secrets ou configuração de assinatura, o Release pode sair sem assinatura; não publique na Play Store até validar a assinatura. Nunca comite keystores ou senhas. Godot permanece em APK debug nesta versão.
+- Exemplo de configuração Groovy para `android/app/build.gradle` (mescle com os blocos existentes; não duplique `android`):
+
+~~~groovy
+def uploadKeystore = System.getenv("ANDROID_KEYSTORE_PATH")
+android {
+    signingConfigs {
+        release {
+            if (uploadKeystore) {
+                storeFile file(uploadKeystore)
+                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (uploadKeystore) signingConfig signingConfigs.release
+        }
+    }
+}
+~~~
+
 - A infraestrutura não cria nem armazena keystores, senhas, certificados ou perfis Apple. Esses segredos precisam ser configurados pelo proprietário no GitHub e consumidos por um fluxo de assinatura dedicado. Nunca os coloque no ZIP, no manifesto ou no código.
 
 ## Integridade e segurança
