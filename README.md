@@ -86,7 +86,7 @@ O adaptador customizado executa comandos arbitrários do projeto. Use somente ZI
 - Swift Package Manager foi testado em Linux; isso não equivale a compilar apps iOS.
 - Xcode/iOS Simulator e macOS têm um workflow separado em runner macOS. Ele gera um ZIP do .app sem assinatura; não gera IPA de distribuição. A execução exige um Release ZIP e o scheme Xcode correto. Ainda não foi validada com um projeto Apple real.
 - Unity é identificado, mas exige licença e configuração específicas; o adaptador nativo Unity ainda não está habilitado.
-- Unreal Engine, drivers/hardware especiais e builds que exigem host Windows/macOS precisam de pipelines dedicados.
+- Unreal Engine, drivers/hardware especiais e builds nativos que exigem host Windows precisam de pipelines dedicados; Windows runner ainda não está habilitado.
 - Android gera APKs de depuração. Assinatura de produção, keystore e AAB de publicação não estão configurados por padrão.
 
 ## Integridade e segurança
