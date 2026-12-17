@@ -106,8 +106,8 @@ Projetos sintéticos foram usados para testar os caminhos de build. Os resultado
 - Flutter, React Native e Godot: [teste multipilha Android](https://github.com/alveskatie60-eng/-CompilaTudo-Projects/actions/runs/49922852205).
 - Godot com template Gradle personalizado: [teste Gradle Android](https://github.com/alveskatie60-eng/-CompilaTudo-Projects/actions/runs/49924020681).
 - Node.js, Python, CMake, Rust, Go, .NET, Maven e Gradle: [teste de oito stacks](https://github.com/alveskatie60-eng/-CompilaTudo-Projects/actions/runs/49924732584).
-- Adaptador customizado em runner Ubuntu e Docker, incluindo build, coleta recursiva, verificação e upload: [teste host/Docker](https://github.com/alveskatie60-eng/-CompilaTudo-Projects/actions/runs/49936819639).
-- Testes automatizados de detecção, manifesto, coleta, integridade e segurança: [testes de infraestrutura](https://github.com/alveskatie60-eng/-CompilaTudo-Projects/actions/runs/49936819733).
+- Adaptador customizado em runner Ubuntu e Docker, incluindo build, coleta recursiva, verificação e upload: [teste host/Docker](https://github.com/alveskatie60-eng/-CompilaTudo-Projects/actions/runs/49937096888).
+- Testes automatizados de detecção, manifesto, coleta, integridade e segurança: [testes de infraestrutura](https://github.com/alveskatie60-eng/-CompilaTudo-Projects/actions/runs/49937097112).
 - Swift Package Manager: [teste de compilação Linux](https://github.com/alveskatie60-eng/-CompilaTudo-Projects/actions/runs/49936248306).
 
 O fluxo de ZIP por incoming/ também foi testado ponta a ponta: [teste de recebimento ZIP](https://github.com/alveskatie60-eng/-CompilaTudo-Projects/actions/runs/49923847667). O download de ZIP anexado a um Release está configurado, mas ainda depende de um Release real com asset para validação ponta a ponta.
