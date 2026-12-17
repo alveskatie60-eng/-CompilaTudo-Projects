@@ -11,6 +11,97 @@ permissions:
   contents: read
 
 jobs:
+  android-gradle:
+    name: Native Android Gradle debug APK and artifact validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+      - name: Create native Android Gradle project
+        run: |
+          mkdir -p smoke/android_gradle/app/src/main/java/org/compilatudo/nativeapp
+          cat > smoke/android_gradle/settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
+          rootProject.name = "CompilaTudoNativeSmoke"
+          include(":app")
+          EOF
+          cat > smoke/android_gradle/build.gradle <<'EOF'
+          plugins {
+              id 'com.android.application' version '8.6.1' apply false
+          }
+          EOF
+          cat > smoke/android_gradle/app/build.gradle <<'EOF'
+          plugins { id 'com.android.application' }
+          android {
+              namespace 'org.compilatudo.nativeapp'
+              compileSdk 35
+              defaultConfig {
+                  applicationId 'org.compilatudo.nativeapp'
+                  minSdk 23
+                  targetSdk 35
+                  versionCode 1
+                  versionName '1.0'
+              }
+          }
+          EOF
+          cat > smoke/android_gradle/app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <application android:label="CompilaTudo Native Smoke">
+              <activity android:name=".MainActivity" android:exported="true">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN" />
+                  <category android:name="android.intent.category.LAUNCHER" />
+                </intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          EOF
+          cat > smoke/android_gradle/app/src/main/java/org/compilatudo/nativeapp/MainActivity.java <<'EOF'
+          package org.compilatudo.nativeapp;
+          public class MainActivity extends android.app.Activity {}
+          EOF
+          cd smoke/android_gradle
+          gradle wrapper --gradle-version 8.7
+      - name: Prepare project with CompilaTudo intake
+        id: prepare
+        run: python3 scripts/prepare_project.py --project-dir smoke/android_gradle
+      - name: Build native Android APK
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+        run: |
+          cd "$PROJECT_PATH"
+          chmod +x ./gradlew
+          ./gradlew --no-daemon --stacktrace assembleDebug
+      - name: Collect and verify artifacts
+        env:
+          PROJECT_PATH: ${{ steps.prepare.outputs.project_path }}
+        run: |
+          python3 scripts/collect_artifacts.py --project "$PROJECT_PATH" --stack android_gradle --output artifacts
+          python3 scripts/verify_artifacts.py --directory artifacts
+      - uses: actions/upload-artifact@v4
+        with:
+          name: smoke-android-gradle
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 7
+
   flutter-android:
     name: Flutter Android debug APK and artifact validation
     runs-on: ubuntu-24.04
