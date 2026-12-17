@@ -133,12 +133,13 @@ android {
 
 Projetos sintéticos foram usados para testar os caminhos de build. Os resultados não garantem que projetos de terceiros compilem sem ajustes.
 
-- Android Gradle: [teste APK](https://github.com/alveskatie60-eng/-CompilaTudo-Projects/actions/runs/49937281555).
-- Flutter, React Native e Godot: [teste multipilha Android](https://github.com/alveskatie60-eng/-CompilaTudo-Projects/actions/runs/49936946559).
+- Android Gradle, Flutter e React Native: [teste de APK debug, APK Release e AAB Release](https://github.com/alveskatie60-eng/-CompilaTudo-Projects/actions/runs/50148246565). Os artefatos foram inspecionados e contêm os três formatos para cada stack.
+- Godot 4 Android: [teste de exportação APK debug](https://github.com/alveskatie60-eng/-CompilaTudo-Projects/actions/runs/50148246565).
 - Godot com template Gradle personalizado: [teste Gradle Android](https://github.com/alveskatie60-eng/-CompilaTudo-Projects/actions/runs/49936959793).
 - Node.js, Python, CMake, Rust, Go, .NET, Maven e Gradle: [teste de oito stacks](https://github.com/alveskatie60-eng/-CompilaTudo-Projects/actions/runs/49936952754).
 - Adaptador customizado em runner Ubuntu e Docker, incluindo build, coleta recursiva, verificação e upload: [teste host/Docker](https://github.com/alveskatie60-eng/-CompilaTudo-Projects/actions/runs/49937096888).
-- Testes automatizados de detecção, manifesto, coleta, integridade e segurança: [testes de infraestrutura](https://github.com/alveskatie60-eng/-CompilaTudo-Projects/actions/runs/49937281878).
+- Testes automatizados de detecção, manifesto, coleta, integridade e segurança (27 testes): [testes de infraestrutura](https://github.com/alveskatie60-eng/-CompilaTudo-Projects/actions/runs/50148478203).
+- CodeQL para Python e GitHub Actions: [análise estática de segurança](https://github.com/alveskatie60-eng/-CompilaTudo-Projects/actions/runs/50148571315).
 - Swift Package Manager: [teste de compilação Linux](https://github.com/alveskatie60-eng/-CompilaTudo-Projects/actions/runs/49936819616).
 
 O fluxo de ZIP por incoming/ também foi testado ponta a ponta: [teste de recebimento ZIP](https://github.com/alveskatie60-eng/-CompilaTudo-Projects/actions/runs/49923847667). O download de ZIP anexado a um Release está configurado, mas ainda depende de um Release real com asset para validação ponta a ponta.
