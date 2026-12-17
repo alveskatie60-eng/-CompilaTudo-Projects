@@ -97,6 +97,8 @@ O workflow CompilaTudo Apple Platforms roda em macOS 15. Envie o ZIP como asset 
 
 ## Integridade e segurança
 
+- CodeQL analisa os scripts Python e os workflows GitHub Actions automaticamente e semanalmente.
+- Dependabot verifica atualizações semanais das Actions utilizadas.
 - Extração ZIP valida caminhos, links simbólicos, duplicatas, arquivos protegidos e limites de tamanho.
 - APK/AAB são verificados como arquivos ZIP e precisam conter os manifestos Android esperados.
 - Cada execução gera build-manifest.json com tamanho e SHA-256 dos artefatos.
