@@ -109,7 +109,7 @@ jobs:
 
       - name: Configure Java
         if: ${{ contains(fromJSON('["android_gradle","react_native","flutter","godot","gradle","maven"]'), steps.prepare.outputs.stack) }}
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
