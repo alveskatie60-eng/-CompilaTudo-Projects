@@ -136,14 +136,27 @@ class MainActivity : Activity() {
         val wired = wiredHeadset()
         status.text = if (wired != null) "Fone conectado" else "Fone não detectado"
         detail.text = if (wired != null)
-            "Dispositivo: ${wired.productName}\nSeleção atual: $selectedLabel"
+            "Dispositivo: ${wired.productName}
+Seleção atual: $selectedLabel"
         else
-            "Conecte um fone P2. A detecção é atualizada ao conectar ou remover.\nSeleção atual: $selectedLabel"
+            "Conecte um fone P2. A detecção é atualizada ao conectar ou remover.
+Seleção atual: $selectedLabel"
         headsetButton.isEnabled = wired != null
         headsetButton.alpha = if (wired != null) 1f else 0.5f
     }
 
-    private fun openSystemOutputSwitcher() {\n        if (Build.VERSION.SDK_INT >= 34) {\n            val shown = MediaRouter2.getInstance(this).showSystemOutputSwitcher()\n            if (!shown) Toast.makeText(this, "O sistema não abriu o seletor de áudio.", Toast.LENGTH_LONG).show()\n        } else {\n            Toast.makeText(this, "O seletor integrado exige Android 14 ou superior. Abra as configurações de som.", Toast.LENGTH_LONG).show()\n            try { startActivity(Intent(Settings.ACTION_SOUND_SETTINGS)) }\n            catch (_: Exception) { startActivity(Intent(Settings.ACTION_SETTINGS)) }\n        }\n    }\n\n    private fun chooseSpeaker() {
+    private fun openSystemOutputSwitcher() {
+        if (Build.VERSION.SDK_INT >= 34) {
+            val shown = MediaRouter2.getInstance(this).showSystemOutputSwitcher()
+            if (!shown) Toast.makeText(this, "O sistema não abriu o seletor de áudio.", Toast.LENGTH_LONG).show()
+        } else {
+            Toast.makeText(this, "O seletor integrado exige Android 14 ou superior. Abra as configurações de som.", Toast.LENGTH_LONG).show()
+            try { startActivity(Intent(Settings.ACTION_SOUND_SETTINGS)) }
+            catch (_: Exception) { startActivity(Intent(Settings.ACTION_SETTINGS)) }
+        }
+    }
+
+    private fun chooseSpeaker() {
         selected = outputDevices().firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
         selectedLabel = "Alto-falante"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
