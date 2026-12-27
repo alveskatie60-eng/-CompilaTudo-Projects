@@ -164,7 +164,7 @@ jobs:
 
       - name: Configure Gradle
         if: ${{ contains(fromJSON('["android_gradle","react_native","gradle"]'), steps.prepare.outputs.stack) }}
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@v6
 
       - name: Build Android Gradle project
         if: ${{ steps.prepare.outputs.stack == 'android_gradle' }}
