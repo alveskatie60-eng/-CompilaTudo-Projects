@@ -136,9 +136,9 @@ class MainActivity : Activity() {
         val wired = wiredHeadset()
         status.text = if (wired != null) "Fone conectado" else "Fone não detectado"
         detail.text = if (wired != null)
-            "Dispositivo: ${wired.productName}\\nSeleção atual: $selectedLabel"
+            "Dispositivo: ${wired.productName}\nSeleção atual: $selectedLabel"
         else
-            "Conecte um fone P2. A detecção é atualizada ao conectar ou remover.\\nSeleção atual: $selectedLabel"
+            "Conecte um fone P2. A detecção é atualizada ao conectar ou remover.\nSeleção atual: $selectedLabel"
         headsetButton.isEnabled = wired != null
         headsetButton.alpha = if (wired != null) 1f else 0.5f
     }
