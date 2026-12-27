@@ -8,6 +8,7 @@ import android.media.AudioDeviceCallback
 import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.media.AudioManager
+import android.media.MediaRouter2
 import android.media.AudioTrack
 import android.os.Build
 import android.os.Bundle
@@ -78,13 +79,14 @@ class MainActivity : Activity() {
         root.addView(speakerButton, buttonParams())
         headsetButton = makeButton("Fone com fio (P2)") { chooseHeadset() }
         root.addView(headsetButton, buttonParams())
+        root.addView(makeButton("Seletor de saída do Android (todos os apps)") { openSystemOutputSwitcher() }, buttonParams())
         root.addView(makeButton("Testar saída selecionada") { playTestTone() }, buttonParams())
         root.addView(makeButton("Configurações de som do Android") {
             try { startActivity(Intent(Settings.ACTION_SOUND_SETTINGS)) }
             catch (_: Exception) { startActivity(Intent(Settings.ACTION_SETTINGS)) }
         }, buttonParams())
         root.addView(TextView(this).apply {
-            text = "Limitação do Android: um aplicativo comum não consegue forçar a saída global de áudio de outros aplicativos. Esta versão seleciona a rota de comunicação quando o sistema permite e testa a saída escolhida. Para YouTube, TikTok e outros apps, a troca global depende do próprio Android."
+            text = "Use o seletor oficial de saída do Android para escolher uma rota de mídia do sistema. Os botões individuais também selecionam a rota de comunicação quando permitido e o dispositivo para o teste sonoro. O resultado do seletor pode variar conforme a versão do Android e a personalização da Motorola."
             textSize = 12f
             setTextColor(0xFF6D7482.toInt())
             setPadding(0, dp(18), 0, 0)
@@ -141,7 +143,7 @@ class MainActivity : Activity() {
         headsetButton.alpha = if (wired != null) 1f else 0.5f
     }
 
-    private fun chooseSpeaker() {
+    private fun openSystemOutputSwitcher() {\n        if (Build.VERSION.SDK_INT >= 34) {\n            val shown = MediaRouter2.getInstance(this).showSystemOutputSwitcher()\n            if (!shown) Toast.makeText(this, "O sistema não abriu o seletor de áudio.", Toast.LENGTH_LONG).show()\n        } else {\n            Toast.makeText(this, "O seletor integrado exige Android 14 ou superior. Abra as configurações de som.", Toast.LENGTH_LONG).show()\n            try { startActivity(Intent(Settings.ACTION_SOUND_SETTINGS)) }\n            catch (_: Exception) { startActivity(Intent(Settings.ACTION_SETTINGS)) }\n        }\n    }\n\n    private fun chooseSpeaker() {
         selected = outputDevices().firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_SPEAKER }
         selectedLabel = "Alto-falante"
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
